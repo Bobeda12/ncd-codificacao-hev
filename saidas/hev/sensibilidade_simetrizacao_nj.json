@@ -4,7 +4,7 @@
  "brotli|original": 36,
  "brotli|pp_bits": 68,
  "brotli|pp_texto": 34,
- "bzip2|neutro_bits": 70,
+ "bzip2|neutro_bits": 68,
  "bzip2|neutro_texto": 28,
  "bzip2|original": 28,
  "bzip2|pp_bits": 68,

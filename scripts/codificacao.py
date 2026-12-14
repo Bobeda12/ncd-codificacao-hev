@@ -32,7 +32,8 @@ Duas formas de gravar cada código
 
 Na forma "bits" não existe o símbolo X: qualquer letra fora de ACGT vira um
 código de 4 bits que nenhuma base usa (0110 no PP, 0000 no neutro). Isso afeta
-no máximo 28 de ~7.200 posições (0,4%) no HEV.
+no máximo 28 de ~7.200 posições (0,4%) no HEV. O mesmo código completa o último
+byte quando o número de bases é ímpar.
 """
 from __future__ import annotations
 
@@ -69,11 +70,12 @@ def para_texto(seq: str, tabela: dict, ambig: dict | None = None) -> bytes:
 def para_bits(seq: str, tabela: dict, codigo_n: str) -> bytes:
     """Empacota 4 bits por base, 2 bases por byte (a primeira base no meio byte alto).
 
-    Se o número de bases for ímpar, o último meio byte fica 0000.
+    Se o número de bases for ímpar, o último meio byte recebe o código das letras
+    ambíguas (codigo_n), para não virar uma base de verdade (0000 é A no código PP).
     """
     nibbles = [int(tabela.get(b, codigo_n), 2) for b in seq.upper()]
     if len(nibbles) % 2:
-        nibbles.append(0)
+        nibbles.append(int(codigo_n, 2))
     return bytes((nibbles[i] << 4) | nibbles[i + 1] for i in range(0, len(nibbles), 2))
 
 

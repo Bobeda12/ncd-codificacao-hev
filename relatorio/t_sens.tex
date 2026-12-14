@@ -1,37 +1,44 @@
-\begin{table}[H]\centering
-\caption{HEV, NJ: RF com variações de configuração (máximo 90). Padrão do BSB: separador \texttt{\$} e simetrização pelo mínimo; cada linha muda um item. --- indica combinação não calculada.}
+\begin{table}[H]\centering\small
+\caption{HEV, NJ: RF com variações de configuração (máximo 90); entre parênteses, a NCD média de cada genoma contra ele mesmo (ideal: 0). Padrão do BSB: separador \texttt{\$} e simetrização pelo mínimo; cada linha muda um item. A simetrização pela média reaproveita as matrizes, sem recomprimir. --- indica combinação não calculada.}
 \label{tab:sens}
 \begin{tabular}{llccc}
 \toprule
 Compressor & Variação & Original & PP, texto & Neutro, texto \\
 \midrule
-\multirow{5}{*}{bzip2} & Padrão do BSB (nível 9) & 30 & 30 & 36 \\
- & Separador \texttt{\#} & 30 & --- & --- \\
- & Separador quebra de linha & 30 & --- & --- \\
+\multirow{7}{*}{bzip2} & Padrão do BSB (nível 9) & 30 (0,47) & 30 (0,36) & 36 (0,51) \\
+ & Separador \texttt{\#} & 30 (0,47) & --- & --- \\
+ & Separador quebra de linha & 30 (0,47) & --- & --- \\
+ & Sem separador & 24 (0,47) & 30 (0,36) & 34 (0,50) \\
  & Simetrização pela média & 28 & 28 & 28 \\
- & Nível 1 (blocos de 100 kB) & 30 & 30 & 36 \\
+ & Sem a cauda poli-A & 24 (0,48) & 24 (0,36) & 28 (0,51) \\
+ & Nível 1 (blocos de 100 kB) & 30 (0,47) & 30 (0,36) & 36 (0,51) \\
 \midrule
-\multirow{6}{*}{zstd} & Padrão do BSB (nível 22) & 24 & 12 & 20 \\
- & Separador \texttt{\#} & 24 & --- & --- \\
- & Separador quebra de linha & 24 & --- & --- \\
- & Sem separador & 40 & 16 & 20 \\
+\multirow{7}{*}{zstd} & Padrão do BSB (nível 22) & 24 (0,06) & 12 (0,01) & 20 (0,01) \\
+ & Separador \texttt{\#} & 24 (0,06) & --- & --- \\
+ & Separador quebra de linha & 24 (0,06) & --- & --- \\
+ & Sem separador & 40 (0,00) & 16 (0,00) & 20 (0,00) \\
  & Simetrização pela média & 26 & 12 & 14 \\
- & Nível 19 & 24 & 14 & 20 \\
+ & Sem a cauda poli-A & 24 (0,06) & 12 (0,01) & 20 (0,01) \\
+ & Nível 19 & 24 (0,06) & 14 (0,01) & 20 (0,01) \\
 \midrule
-\multirow{7}{*}{brotli} & Padrão do BSB (qualidade 11) & 34 & 32 & 10 \\
- & Separador \texttt{\#} & 34 & --- & --- \\
- & Separador quebra de linha & 34 & --- & --- \\
- & Sem separador & 44 & 42 & 36 \\
+\multirow{8}{*}{brotli} & Padrão do BSB (qualidade 11) & 34 (0,06) & 32 (0,08) & 10 (0,03) \\
+ & Separador \texttt{\#} & 34 (0,06) & --- & --- \\
+ & Separador quebra de linha & 34 (0,06) & --- & --- \\
+ & Sem separador & 44 (0,00) & 42 (0,00) & 36 (0,00) \\
  & Simetrização pela média & 36 & 34 & 12 \\
- & Qualidade 10 & 22 & 44 & 30 \\
- & Qualidade 9 & 12 & 90 & 90 \\
+ & Sem a cauda poli-A & 40 (0,06) & 28 (0,07) & 10 (0,02) \\
+ & Qualidade 10 & 22 (0,06) & 44 (0,11) & 30 (0,07) \\
+ & Qualidade 9 & 12 (0,01) & 90 (0,76) & 90 (0,76) \\
 \midrule
-\multirow{6}{*}{PPMd} & Padrão do BSB (ordem 16) & 26 & 54 & 56 \\
- & Separador \texttt{\#} & 26 & --- & --- \\
- & Separador quebra de linha & 26 & --- & --- \\
+\multirow{9}{*}{PPMd} & Padrão do BSB (ordem 16) & 26 (0,01) & 54 (0,87) & 56 (0,88) \\
+ & Separador \texttt{\#} & 26 (0,01) & --- & --- \\
+ & Separador quebra de linha & 26 (0,01) & --- & --- \\
+ & Sem separador & 26 (0,01) & 54 (0,87) & 46 (0,88) \\
  & Simetrização pela média & 26 & 48 & 46 \\
- & Ordem 8 & 26 & 88 & 88 \\
- & Ordem 32 & 26 & 54 & 56 \\
+ & Sem a cauda poli-A & 26 (0,01) & 52 (0,87) & 62 (0,88) \\
+ & Ordem 8 & 26 (0,15) & 88 (0,98) & 88 (0,98) \\
+ & Ordem 32 & 26 (0,01) & 54 (0,87) & 56 (0,88) \\
+ & Ordem 64 & 26 (0,01) & 54 (0,87) & 56 (0,88) \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,34 +1,214 @@
 {
- "bzip2_nivel1|original": 30,
- "bzip2_nivel1|pp_texto": 30,
- "bzip2_nivel1|neutro_texto": 36,
- "zstd_nivel19|original": 24,
- "zstd_nivel19|pp_texto": 14,
- "zstd_nivel19|neutro_texto": 20,
- "brotli_q9|original": 12,
- "brotli_q9|pp_texto": 90,
- "brotli_q9|neutro_texto": 90,
- "ppmd_ordem8|original": 26,
- "ppmd_ordem8|pp_texto": 88,
- "ppmd_ordem8|neutro_texto": 88,
- "ppmd_ordem32|original": 26,
- "ppmd_ordem32|pp_texto": 54,
- "ppmd_ordem32|neutro_texto": 56,
- "zstd_semsep|original": 40,
- "zstd_semsep|pp_texto": 16,
- "zstd_semsep|neutro_texto": 20,
- "brotli_semsep|original": 44,
- "brotli_semsep|pp_texto": 42,
- "brotli_semsep|neutro_texto": 36,
- "bzip2_sep_hash|original": 30,
- "bzip2_sep_quebra|original": 30,
- "zstd_sep_hash|original": 24,
- "zstd_sep_quebra|original": 24,
- "brotli_sep_hash|original": 34,
- "brotli_sep_quebra|original": 34,
- "ppmd_sep_hash|original": 26,
- "ppmd_sep_quebra|original": 26,
- "brotli_q10|original": 22,
- "brotli_q10|pp_texto": 44,
- "brotli_q10|neutro_texto": 30
+ "bzip2_nivel1|original": {
+  "RF": 30,
+  "NCD_xx": 0.4741
+ },
+ "bzip2_nivel1|pp_texto": {
+  "RF": 30,
+  "NCD_xx": 0.357
+ },
+ "bzip2_nivel1|neutro_texto": {
+  "RF": 36,
+  "NCD_xx": 0.5072
+ },
+ "zstd_nivel19|original": {
+  "RF": 24,
+  "NCD_xx": 0.061
+ },
+ "zstd_nivel19|pp_texto": {
+  "RF": 14,
+  "NCD_xx": 0.0086
+ },
+ "zstd_nivel19|neutro_texto": {
+  "RF": 20,
+  "NCD_xx": 0.0059
+ },
+ "brotli_q10|original": {
+  "RF": 22,
+  "NCD_xx": 0.0646
+ },
+ "brotli_q10|pp_texto": {
+  "RF": 44,
+  "NCD_xx": 0.1146
+ },
+ "brotli_q10|neutro_texto": {
+  "RF": 30,
+  "NCD_xx": 0.0702
+ },
+ "brotli_q9|original": {
+  "RF": 12,
+  "NCD_xx": 0.007
+ },
+ "brotli_q9|pp_texto": {
+  "RF": 90,
+  "NCD_xx": 0.7637
+ },
+ "brotli_q9|neutro_texto": {
+  "RF": 90,
+  "NCD_xx": 0.7609
+ },
+ "ppmd_ordem8|original": {
+  "RF": 26,
+  "NCD_xx": 0.1492
+ },
+ "ppmd_ordem8|pp_texto": {
+  "RF": 88,
+  "NCD_xx": 0.985
+ },
+ "ppmd_ordem8|neutro_texto": {
+  "RF": 88,
+  "NCD_xx": 0.9847
+ },
+ "ppmd_ordem32|original": {
+  "RF": 26,
+  "NCD_xx": 0.0123
+ },
+ "ppmd_ordem32|pp_texto": {
+  "RF": 54,
+  "NCD_xx": 0.8708
+ },
+ "ppmd_ordem32|neutro_texto": {
+  "RF": 56,
+  "NCD_xx": 0.8782
+ },
+ "ppmd_ordem64|original": {
+  "RF": 26,
+  "NCD_xx": 0.0123
+ },
+ "ppmd_ordem64|pp_texto": {
+  "RF": 54,
+  "NCD_xx": 0.8708
+ },
+ "ppmd_ordem64|neutro_texto": {
+  "RF": 56,
+  "NCD_xx": 0.8782
+ },
+ "bzip2_semsep|original": {
+  "RF": 24,
+  "NCD_xx": 0.4708
+ },
+ "bzip2_semsep|pp_texto": {
+  "RF": 30,
+  "NCD_xx": 0.3551
+ },
+ "bzip2_semsep|neutro_texto": {
+  "RF": 34,
+  "NCD_xx": 0.5009
+ },
+ "bzip2_sem_poliA|original": {
+  "RF": 24,
+  "NCD_xx": 0.4771
+ },
+ "bzip2_sem_poliA|pp_texto": {
+  "RF": 24,
+  "NCD_xx": 0.3593
+ },
+ "bzip2_sem_poliA|neutro_texto": {
+  "RF": 28,
+  "NCD_xx": 0.5071
+ },
+ "bzip2_sep_hash|original": {
+  "RF": 30,
+  "NCD_xx": 0.4741
+ },
+ "bzip2_sep_quebra|original": {
+  "RF": 30,
+  "NCD_xx": 0.4731
+ },
+ "zstd_semsep|original": {
+  "RF": 40,
+  "NCD_xx": 0.0044
+ },
+ "zstd_semsep|pp_texto": {
+  "RF": 16,
+  "NCD_xx": 0.003
+ },
+ "zstd_semsep|neutro_texto": {
+  "RF": 20,
+  "NCD_xx": 0.0028
+ },
+ "zstd_sem_poliA|original": {
+  "RF": 24,
+  "NCD_xx": 0.0611
+ },
+ "zstd_sem_poliA|pp_texto": {
+  "RF": 12,
+  "NCD_xx": 0.0084
+ },
+ "zstd_sem_poliA|neutro_texto": {
+  "RF": 20,
+  "NCD_xx": 0.0061
+ },
+ "zstd_sep_hash|original": {
+  "RF": 24,
+  "NCD_xx": 0.061
+ },
+ "zstd_sep_quebra|original": {
+  "RF": 24,
+  "NCD_xx": 0.061
+ },
+ "brotli_semsep|original": {
+  "RF": 44,
+  "NCD_xx": 0.0034
+ },
+ "brotli_semsep|pp_texto": {
+  "RF": 42,
+  "NCD_xx": 0.0032
+ },
+ "brotli_semsep|neutro_texto": {
+  "RF": 36,
+  "NCD_xx": 0.0033
+ },
+ "brotli_sem_poliA|original": {
+  "RF": 40,
+  "NCD_xx": 0.0637
+ },
+ "brotli_sem_poliA|pp_texto": {
+  "RF": 28,
+  "NCD_xx": 0.0735
+ },
+ "brotli_sem_poliA|neutro_texto": {
+  "RF": 10,
+  "NCD_xx": 0.0249
+ },
+ "brotli_sep_hash|original": {
+  "RF": 34,
+  "NCD_xx": 0.0646
+ },
+ "brotli_sep_quebra|original": {
+  "RF": 34,
+  "NCD_xx": 0.0643
+ },
+ "ppmd_semsep|original": {
+  "RF": 26,
+  "NCD_xx": 0.0117
+ },
+ "ppmd_semsep|pp_texto": {
+  "RF": 54,
+  "NCD_xx": 0.8696
+ },
+ "ppmd_semsep|neutro_texto": {
+  "RF": 46,
+  "NCD_xx": 0.8769
+ },
+ "ppmd_sem_poliA|original": {
+  "RF": 26,
+  "NCD_xx": 0.0123
+ },
+ "ppmd_sem_poliA|pp_texto": {
+  "RF": 52,
+  "NCD_xx": 0.8706
+ },
+ "ppmd_sem_poliA|neutro_texto": {
+  "RF": 62,
+  "NCD_xx": 0.8779
+ },
+ "ppmd_sep_hash|original": {
+  "RF": 26,
+  "NCD_xx": 0.0123
+ },
+ "ppmd_sep_quebra|original": {
+  "RF": 26,
+  "NCD_xx": 0.0123
+ }
 }

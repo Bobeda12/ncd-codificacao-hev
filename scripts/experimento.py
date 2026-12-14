@@ -9,8 +9,6 @@ Para cada combinação:
        RF_suporte      quantos ramos BEM APOIADOS do gabarito (bootstrap >= 70%)
                        a árvore NÃO recuperou (só quando há bootstrap)
        quartetos       fração dos grupos de 4 genomas com arranjo diferente
-       spearman        correlação de postos entre a NCD e a distância de
-                       referência (contínua: separa casos que o RF empata)
        jackknife       nRF médio tirando um genoma de cada vez (N réplicas,
                        sem recomprimir nada) — mede se o resultado é estável
 Todas as árvores são comparadas como não enraizadas.
@@ -26,7 +24,6 @@ import time
 
 import numpy as np
 from Bio import SeqIO
-from scipy.stats import spearmanr
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -49,6 +46,8 @@ def copia_unitaria(x: L.No) -> L.No:
 def distancia_quartetos(t1: L.No, t2: L.No, ordem) -> float:
     """Igual a ncdlib.distancia_quartetos, mas vetorizado (condição dos 4 pontos
     sobre o nº de ramos entre as folhas). Só para árvores binárias."""
+    assert L.eh_binaria(t1, enraizada=False) and L.eh_binaria(t2, enraizada=False), \
+        "distancia_quartetos só vale para árvores binárias"
     def topologias(t):
         D = L.patristicas(copia_unitaria(t), ordem)
         q = np.array(list(itertools.combinations(range(len(ordem)), 4)))
@@ -67,18 +66,18 @@ def matriz(dataset, seqs, codificacao, comp, pasta):
     if not os.path.exists(arq):
         t0 = time.time()
         dados = [COD.codificar(seqs[n], codificacao) for n in nomes]
-        M, auto = NCD.matriz_ncd(dados, comp)
+        M, auto = NCD.matriz_ncd(dados, comp, sep=NCD.separador(codificacao))
         NCD.salvar_matriz(arq, nomes, M)
-        with open(arq_auto, "w") as f:
+        with open(arq_auto, "w", encoding="utf-8") as f:
             json.dump(dict(zip(nomes, auto.round(6).tolist())), f)
         print(f"  [{dataset}] {codificacao:15s} {comp:7s} {time.time() - t0:6.1f} s", flush=True)
     rot, M = L.ler_matriz(arq)
-    with open(arq_auto) as f:
+    with open(arq_auto, encoding="utf-8") as f:
         auto = json.load(f)
     return rot, NCD.simetrizar(M), float(np.mean(list(auto.values())))
 
 
-def avaliar(rot, S, ref, metodo, dist_ref=None, suporte=None, jackknife=True):
+def avaliar(rot, S, ref, metodo, suporte=None, jackknife=True):
     arv = L.construir(rot, S, metodo)
     r, nr = L.rf(ref, arv)
     out = {"RF": r, "nRF": round(nr, 4)}
@@ -88,9 +87,6 @@ def avaliar(rot, S, ref, metodo, dist_ref=None, suporte=None, jackknife=True):
         out["RF_suporte"] = sum(b not in bips for b in fortes)
         out["n_fortes"] = len(fortes)
     out["quartetos"] = round(distancia_quartetos(ref, arv, rot), 4)
-    if dist_ref is not None:
-        iu = np.triu_indices(len(rot), 1)
-        out["spearman"] = round(spearmanr(S[iu], dist_ref[iu]).statistic, 4)
     if jackknife:
         vals = []
         for k in range(len(rot)):

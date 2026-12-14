@@ -29,10 +29,8 @@ def main():
     os.makedirs(os.path.join(SAIDA, "arvores"), exist_ok=True)
     seqs = E.ler_fasta(os.path.join(RAIZ, "dados", "hev_ictv_48.fasta"))
     ref = L.ler_newick_arquivo(os.path.join(REF, "arvore_ictv_nj_jc.nwk"))
-    with open(os.path.join(REF, "suporte.json")) as f:
+    with open(os.path.join(REF, "suporte.json"), encoding="utf-8") as f:
         suporte = {frozenset(k.split("|")): v for k, v in json.load(f).items()}
-    with open(os.path.join(REF, "distancias_jc.json")) as f:
-        jc = json.load(f)
 
     # FASTA modificados, para quem quiser abrir ou usar em outro programa
     os.makedirs(os.path.join(SAIDA, "fasta_codificado"), exist_ok=True)
@@ -43,21 +41,18 @@ def main():
     for cod in COD.CODIFICACOES:
         for comp in NCD.DO_BSB:
             rot, S, auto = E.matriz("hev", seqs, cod, comp, os.path.join(SAIDA, "matrizes"))
-            idx = [jc["nomes"].index(n) for n in rot]
-            dref = np.array(jc["D"])[np.ix_(idx, idx)]
             for met in E.METODOS:
-                arv, r = E.avaliar(rot, S, ref, met, dist_ref=dref, suporte=suporte)
-                with open(os.path.join(SAIDA, "arvores", f"{cod}-{comp}-{met}.nwk"), "w") as f:
+                arv, r = E.avaliar(rot, S, ref, met, suporte=suporte)
+                with open(os.path.join(SAIDA, "arvores", f"{cod}-{comp}-{met}.nwk"), "w", encoding="utf-8") as f:
                     f.write(L.escrever_newick(arv, com_comp=True) + "\n")
                 linhas.append({"codificacao": cod, "compressor": comp, "metodo": met,
                                "NCD_xx": round(auto, 4), **r})
                 print(f"  {cod:15s} {comp:7s} {met:8s} RF {r['RF']:2d}  fortes perdidos "
-                      f"{r['RF_suporte']:2d}/{r['n_fortes']}  quartetos {r['quartetos']:.3f}  "
-                      f"spearman {r['spearman']:.3f}", flush=True)
+                      f"{r['RF_suporte']:2d}/{r['n_fortes']}  quartetos {r['quartetos']:.3f}", flush=True)
 
     E.salvar_csv(os.path.join(SAIDA, "resultados.csv"), linhas,
                  ["codificacao", "compressor", "metodo", "RF", "nRF", "RF_suporte", "n_fortes",
-                  "quartetos", "spearman", "nRF_jack_media", "NCD_xx"])
+                  "quartetos", "nRF_jack_media", "NCD_xx"])
 
     # comparação pareada réplica a réplica do jackknife:
     #  - cada codificação contra a sequência original

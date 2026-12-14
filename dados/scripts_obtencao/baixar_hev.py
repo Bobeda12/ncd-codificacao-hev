@@ -88,7 +88,7 @@ def main():
                        "tamanho": len(seq), "fora_ACGT": fora_acgt})
 
     SeqIO.write(registros, SAIDA / "hev_ictv_48.fasta", "fasta")
-    with open(SAIDA / "resumo.csv", "w", newline="") as f:
+    with open(SAIDA / "resumo.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=linhas[0].keys())
         w.writeheader()
         w.writerows(linhas)

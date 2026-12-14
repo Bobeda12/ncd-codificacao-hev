@@ -21,8 +21,9 @@
 \title{Codificação binária das bases antes da compressão:\\
 efeito sobre árvores filogenéticas obtidas por NCD}
 \author{Breno Bobeda\\\small PIBIT --- NCD e filogenia (IME / PUC-Rio)}
-\date{7 de dezembro de 2026}
+\date{14 de dezembro de 2026}
 
+\input{t_macros.tex}
 \begin{document}
 \maketitle
 
@@ -47,6 +48,9 @@ antes \emph{Orthohepevirus A}) propostos por Smith et al.\ (2020), oito genótip
 O tamanho dos genomas vai de 7.083 a 7.318 nucleotídeos, com média de 7.224.
 Os genomas vieram do GenBank pelos números de acesso da tabela do artigo.
 Dezesseis genomas têm letras ambíguas (fora de A, C, G, T); o pior caso tem 28 em 7.242 posições (0,4\%).
+As sequências foram usadas como publicadas, com as regiões não traduzidas das pontas. Em \VerPoliA{} dos 48
+genomas, elas terminam em uma cauda poli-A de 5 ou mais adeninas (a maior tem \VerPoliAMax{}),
+que não aparece no alinhamento do ICTV. Retirar essas caudas é uma das variações testadas na Seção~\ref{sec:sens}.
 
 \paragraph{Dengue-4 (só para verificação).}
 São 17 sequências do gene do envelope (1.485 nucleotídeos), com a árvore de referência MCC (bayesiana)
@@ -94,6 +98,9 @@ Para duas sequências $x$ e $y$, com $C(\cdot)$ o tamanho do arquivo comprimido,
   \mathrm{NCD}(x,y)=\frac{C(x\,\$\,y)-\min\{C(x),C(y)\}}{\max\{C(x),C(y)\}},
 \]
 em que $x\,\$\,y$ é a concatenação das duas sequências separadas pelo caractere \texttt{\$}.
+Nas formas binárias, o \texttt{\$} (byte \texttt{0x24} = \texttt{0010\,0100}) coincide com o par CG do
+código neutro; por isso, nelas, o separador é o byte \texttt{0xAA} (\texttt{1010\,1010}), que não
+pertence a nenhum dos dois alfabetos.
 A matriz foi calculada nos dois sentidos ($x\$y$ e $y\$x$) e simetrizada por
 $d_{ij}=\min(d_{ij},d_{ji})$, com diagonal zero.
 Os compressores e parâmetros são os mesmos do artigo submetido ao BSB 2026 (sem o IRR-C):
@@ -147,7 +154,8 @@ se aparecer nos dois, vem da mudança de formato.
   \item \textbf{Texto}: cada bit vira um caractere ASCII \texttt{0} ou \texttt{1}, ou seja, 4 bytes por base
         (o arquivo fica 4 vezes maior que o original).
   \item \textbf{Binário}: os bits são gravados como bits reais, 2 bases por byte (o arquivo fica com
-        metade do tamanho original). Quando o número de bases é ímpar, o último meio byte é \texttt{0000}.
+        metade do tamanho original). Quando o número de bases é ímpar, o último meio byte recebe o
+        código de letra ambígua (\texttt{0110} no PP, \texttt{0000} no neutro), para não virar uma base A.
 \end{itemize}
 
 \paragraph{Letras ambíguas.}
@@ -172,13 +180,11 @@ Todas foram comparadas com a referência como árvores não enraizadas.
 \begin{itemize}
   \item \textbf{RF} (Robinson--Foulds): número de ramos presentes em uma árvore e ausentes na
         outra. Vale 0 quando as topologias são iguais. Com 48 genomas, o máximo é 90; em 200
-        árvores sorteadas, a média foi 89,6 (mínimo 86).
+        árvores sorteadas, a média foi \VerAleatMedia{} (mínimo \VerAleatMin{}).
   \item \textbf{Ramos fortes perdidos}: quantos dos 35 ramos da referência com \emph{bootstrap}
         $\ge70\%$ não aparecem na árvore.
   \item \textbf{Quartetos}: fração dos $\binom{48}{4}=194.580$ grupos de 4 genomas que aparecem
         arranjados de forma diferente nas duas árvores (0 = todos iguais).
-  \item \textbf{Spearman}: correlação de postos entre a NCD e a distância de Jukes--Cantor do
-        alinhamento, sobre os 1.128 pares. Não depende do método de árvore.
   \item \textbf{NCD$(x,x)$}: NCD média de cada genoma contra ele mesmo. O ideal é 0; valores
         altos indicam que o compressor não aproveita a repetição da sequência.
   \item \textbf{\emph{Jackknife}}: retira um genoma por vez (48 réplicas), refaz a árvore a partir da
@@ -187,29 +193,39 @@ Todas foram comparadas com a referência como árvores não enraizadas.
 \end{itemize}
 
 \section{Verificações do código}
+\label{sec:verif}
+Os números desta seção são gerados pelo script \path{passo4_verificacoes.py}
+(saída em \path{saidas/verificacoes.json}).
+
 
 \begin{longtable}{p{0.47\textwidth}p{0.45\textwidth}}
 \toprule
 Verificação & Resultado \\
 \midrule
 \endhead
-Tamanho das 48 sequências lidas contra a tabela de download & iguais nas 48 \\
+Tamanho das 48 sequências lidas contra a tabela de download & iguais em \VerTamIguais{} de 48 \\
 Correspondência entre o alinhamento do ICTV e os nossos genomas (trechos de 30 bases do
-alinhamento achados no genoma do mesmo acesso) & 99,1\% a 99,6\% em cada genoma \\
-NCD recalculada do zero, sem usar o código do pipeline, em 180 pares sorteados (3 por matriz) &
-diferença máxima de $5\times10^{-7}$ (arredondamento da 6\textsuperscript{a} casa decimal) \\
+alinhamento achados no genoma do mesmo acesso) & \VerAlnMin{} a \VerAlnMax{} em cada genoma \\
+NCD recalculada do zero, sem usar o código do pipeline, em 60 pares sorteados (3 por matriz) &
+diferença máxima de \VerNCDdif{} (arredondamento da 6\textsuperscript{a} casa decimal) \\
 Rótulos: o vizinho mais próximo de cada genoma na matriz NCD pertence ao mesmo genótipo &
-100\% (original/PPMd, PP texto/zstd, neutro texto/brotli); 95,7\% (PP binário/zstd) \\
-RF recalculado com outra biblioteca (DendroPy) para as 60 árvores & idêntico nas 60 \\
-NJ do Biopython contra uma implementação própria de NJ, nas 20 matrizes & mesma topologia nas 20 \\
+entre \VerVizMin{} e \VerVizMax{} nas 20 matrizes; 100\% na original com zstd, brotli e PPMd \\
+RF recalculado com outra biblioteca (DendroPy) para as 60 árvores & \VerDendro{} \\
+NJ do Biopython contra uma implementação própria de NJ, nas 20 matrizes & \VerNJ{} \\
 Testes automáticos: códigos de cada base, número de bits entre bases, letras ambíguas,
-empacotamento binário, tamanhos, NCD paralela igual à direta, quartetos contra implementação
-de referência, NJ recuperando árvore conhecida & 12 de 12 passam \\
+empacotamento binário, separador das formas binárias, tamanhos, NCD paralela igual à direta,
+quartetos contra implementação de referência (e recusa de árvore não binária), NJ recuperando
+árvore conhecida, deslocamento & 14 de 14 passam \\
+Árvore de referência: deleção completa em vez de par a par & muda \VerRefDel{} ramos, todos com
+\emph{bootstrap} $\le$ \VerRefDelBoot{} \\
+Árvore de referência: sem retirar a região hipervariável & RF = \VerRefHVR{} \\
 Dengue-4: RF dos compressores na faixa do snacc corrigido (10 a 18) & sim (Tabela~\ref{tab:dengue-cal}) \\
 Troca do caractere separador (\texttt{\$}, \texttt{\#}, quebra de linha) & nenhum RF muda (Tabela~\ref{tab:sens}) \\
-Sensibilidade ao nível do compressor, à presença do separador e à regra de simetrização &
-o RF de zstd, brotli e PPMd muda bastante; o do bzip2 quase não muda (Tabela~\ref{tab:sens}) \\
-Simetria da NCD: NCD$(x,y)$ contra NCD$(y,x)$ & diferença de até 0,43 no brotli (Tabela~\ref{tab:assim}) \\
+Sensibilidade ao nível do compressor, à presença do separador, à regra de simetrização e às caudas poli-A &
+o RF muda em todos os compressores; só o PPMd na sequência original fica igual em todas as variações
+(Tabelas~\ref{tab:sens} e~\ref{tab:faixas}) \\
+Simetria da NCD: NCD$(x,y)$ contra NCD$(y,x)$ & diferença de até \VerAssMax{} no brotli (Tabela~\ref{tab:assim}) \\
+NCD acima de 1 (impossível na teoria) & ocorre em brotli e zstd; até \VerNCDmax{} no brotli com PP em texto (Tabela~\ref{tab:assim}) \\
 \bottomrule
 \end{longtable}
 
@@ -310,19 +326,17 @@ Método & Codificação & bzip2 & zstd & brotli & PPMd \\
 \end{tabular}
 \end{table}
 
-\subsection{HEV: correlação com a distância do alinhamento e NCD$(x,x)$}
+\subsection{HEV: NCD de cada genoma contra ele mesmo}
 
 \begin{table}[H]
 \centering
-\caption{HEV: correlação de Spearman entre a NCD e a distância de Jukes--Cantor (1.128 pares), e
-NCD média de cada genoma contra ele mesmo.}
-\label{tab:spear}
-\begin{tabular}{lcccc|cccc}
+\caption{HEV: NCD média de cada genoma contra ele mesmo, NCD$(x,x)$. O ideal é 0.}
+\label{tab:ncdxx}
+\begin{tabular}{lcccc}
 \toprule
- & \multicolumn{4}{c|}{Spearman} & \multicolumn{4}{c}{NCD$(x,x)$} \\
-Codificação & bzip2 & zstd & brotli & PPMd & bzip2 & zstd & brotli & PPMd \\
+Codificação & bzip2 & zstd & brotli & PPMd \\
 \midrule
-\input{t_spear.tex}
+\input{t_ncdxx.tex}
 \bottomrule
 \end{tabular}
 \end{table}
@@ -346,26 +360,31 @@ bases mantém o alinhamento dos bytes.
 \input{t_desloc.tex}
 
 \subsection{Sensibilidade aos parâmetros}
+\label{sec:sens}
 
 Para saber se os resultados dependem de detalhes de configuração, refizemos as árvores NJ da
-sequência original e das duas codificações em texto variando um item de cada vez: o caractere
-separador, a presença do separador, a regra de simetrização (média em vez de mínimo) e o nível
-de cada compressor. As formas binárias não entraram, porque ficaram perto de 68 em todos os casos.
+sequência original e das duas codificações em texto mudando um item de cada vez: o caractere
+separador, a presença do separador, a regra de simetrização (média em vez de mínimo), o nível de
+cada compressor e a retirada das caudas poli-A (scripts \texttt{passo3\_sensibilidade.py} e
+\texttt{passo3c\_simetrizacao.py}). As formas binárias não entraram, porque ficaram entre 66 e 70 em
+todos os casos.
 
 \input{t_sens.tex}
 
+\input{t_faixas.tex}
+
 \noindent Fatos medidos:
 \begin{itemize}
-  \item Trocar o caractere separador não mudou nenhum RF.
-  \item O bzip2 deu o mesmo RF em todas as variações, exceto a simetrização pela média (de 30--36 para 28).
-  \item No brotli, só a qualidade do compressor já leva o RF da sequência original de 12 (qualidade 9)
-        a 34 (qualidade 11). Para o código neutro em texto, o RF vai de 10 (configuração do BSB) a 90
-        (qualidade 9). Na qualidade 9, as duas codificações em texto têm NCD$(x,x)\approx0{,}99$: o compressor
-        não reconhece a segunda cópia da sequência.
-  \item No zstd, retirar o separador leva o RF da sequência original de 24 para 40. Com a simetrização
-        pela média, o código neutro em texto vai de 20 para 14, muito perto do código PP em texto (12).
-  \item No PPMd, a sequência original fica em 26 em todas as variações. Nas codificações em texto,
-        o RF fica entre 46 e 56, e chega a 88 com ordem 8.
+  \item Trocar o caractere separador (\texttt{\$}, \texttt{\#} ou quebra de linha) não mudou nenhum RF.
+  \item No bzip2, retirar o separador ou retirar as caudas poli-A leva a sequência original de 30 para 24;
+        o nível 1 dá os mesmos valores do nível 9.
+  \item No zstd, o PP em texto ficou entre 12 e 16 e o neutro em texto entre 14 e 20 em todas as variações;
+        a sequência original foi de 24 a 40 (40 sem o separador).
+  \item No brotli, só a qualidade do compressor leva a sequência original de 12 (qualidade 9) a 34
+        (qualidade 11). As codificações em texto vão a 90 na qualidade 9. O RF 10 do neutro em texto se
+        mantém sem as caudas poli-A e fica em 12 com a média, mas vira 30 na qualidade 10 e 36 sem o separador.
+  \item No PPMd, a sequência original fica em 26 em todas as variações. Nas codificações em texto, o RF
+        vai de 46 a 88. As ordens 32 e 64 dão exatamente os mesmos valores da ordem 16 (ver Seção~\ref{sec:obs}).
 \end{itemize}
 
 \input{t_assim.tex}
@@ -374,7 +393,55 @@ de cada compressor. As formas binárias não entraram, porque ficaram perto de 6
 
 Para ter uma noção da escala dos valores, calculamos uma distância de \emph{k}-mers do tipo Mash
 (índice de Jaccard entre os conjuntos de palavras de tamanho $k$) sobre as sequências originais,
-seguida de NJ. O RF ficou entre 18 e 28: 26 ($k=8$), 18 ($k=10$), 18 ($k=12$), 26 ($k=14$) e 28 ($k=16$).
+seguida de NJ (script \texttt{passo4\_verificacoes.py}). O RF ficou entre \VerMashMin{} e \VerMashMax{}:
+\VerMashLista.
+
+\section{Observações técnicas}
+\label{sec:obs}
+Esta seção descreve mecanismos dos compressores que ajudam a ler os resultados. Todos os números
+citados vêm das tabelas anteriores.
+
+\paragraph{PPMd e o tamanho do contexto.}
+O PPMd prevê cada caractere a partir dos últimos $k$ caracteres (a ``ordem''). Na sequência original,
+ordem 16 corresponde a 16 bases. Nas codificações em texto, cada base ocupa 4 caracteres, então a mesma
+ordem 16 enxerga só 4 bases ($4^4=256$ contextos possíveis, todos muito frequentes num genoma de
+$\sim$7.200 bases). A NCD de um genoma contra ele mesmo sobe de 0,01 (original) para 0,87 (PP em texto)
+e 0,88 (neutro em texto) (Tabela~\ref{tab:ncdxx}). Pedir ordem 32 ou 64 (que seriam 8 ou 16 bases em
+texto) não muda nada: na biblioteca usada (\texttt{pyppmd} \VerPPMdVersao), qualquer ordem acima de 16
+produz exatamente o mesmo arquivo comprimido que a ordem 16 (conferido no \texttt{passo4\_verificacoes.py}).
+Ou seja, com essa implementação o PPMd não consegue olhar mais de 4 bases para trás nas codificações em texto.
+
+\paragraph{zstd e brotli em texto de dois símbolos.}
+Compressores do tipo LZ77 (zstd, brotli) procuram trechos repetidos e só registram repetições a
+partir de um tamanho mínimo, de 3 a 4 bytes. Para achar candidatos, eles usam os primeiros bytes de
+cada trecho como chave de busca. Na sequência original, 4 bytes são 4 bases. Em texto, 4 bytes são uma
+única base, e o texto só tem os caracteres \texttt{0} e \texttt{1}, de modo que as chaves se repetem o
+tempo todo e a busca depende muito das regras internas de cada nível do compressor. Isso aparece em
+três medidas: na qualidade 9, o brotli praticamente não reconhece a segunda cópia de um genoma em texto
+(NCD$(x,x)$ média de \SensBrotliNoveXX{}, contra 0,08 ou menos na qualidade 11; Tabela~\ref{tab:sens}); a NCD muda até \VerAssMax{} conforme a
+ordem da concatenação; e aparecem valores de NCD acima de 1, até \VerNCDmax{} (Tabela~\ref{tab:assim}).
+A simetrização pelo mínimo elimina a maior parte desses valores acima de 1; a simetrização pela média, não.
+
+\paragraph{O que o código neutro controla e o que não controla.}
+O código neutro tem o mesmo tamanho (4 vezes o original), o mesmo alfabeto (\texttt{0}/\texttt{1}) e a
+mesma distância de 2 bits entre quaisquer duas bases. Ele não iguala, porém:
+\begin{itemize}
+  \item a proporção de \texttt{1}: \VerUmPP{} no PP e \VerUmNeutro{} no neutro (cada base do neutro tem um único \texttt{1});
+  \item as sequências de caracteres iguais: no PP, A e G começam com \texttt{000} e C e T com \texttt{111},
+        então trechos ricos em purinas ou pirimidinas viram longas sequências de \texttt{0} ou de \texttt{1},
+        e uma transição preserva 3 dos 4 caracteres;
+  \item as letras ambíguas: o PP preserva a parte conhecida (R, Y, K, M) e o neutro troca tudo por
+        \texttt{XXXX} (no máximo 0,4\% das posições).
+\end{itemize}
+Como o desempenho do LZ77 depende dessas propriedades, a diferença entre PP e neutro mistura a
+informação química com essas diferenças de formato.
+
+\paragraph{Forma binária: dengue-4 contra HEV.}
+No dengue-4, as 17 sequências têm o mesmo tamanho (1.485 bases) e não têm lacunas entre si, ou seja,
+não há inserções nem deleções. Ali, as formas binárias deram RF entre 14 e 20 (Tabela~\ref{tab:dengue}),
+na mesma faixa da sequência original (12 a 20). No HEV, cujos genomas têm inserções e deleções entre si,
+as formas binárias ficaram entre 66 e 70 (Tabela~\ref{tab:rf}). É o mesmo efeito do teste de
+deslocamento (Tabela~\ref{tab:desloc}): retirar uma base faz o genoma parecer outro, e retirar duas, não.
 
 \section{Limitações}
 \begin{itemize}
@@ -382,14 +449,22 @@ seguida de NJ. O RF ficou entre 18 e 28: 26 ($k=8$), 18 ($k=10$), 18 ($k=12$), 2
         foi usado apenas como verificação.
   \item As 48 réplicas do \emph{jackknife} não são independentes entre si. As contagens da comparação
         réplica a réplica medem a estabilidade da diferença, mas não são um teste de significância.
+  \item O código neutro não iguala a proporção de \texttt{0}/\texttt{1} nem as sequências de caracteres
+        iguais do código PP (Seção~\ref{sec:obs}).
+  \item As sequências incluem as regiões não traduzidas e as caudas poli-A, que não estão no alinhamento
+        usado para a referência. O efeito de retirar as caudas está na Tabela~\ref{tab:sens}.
   \item A árvore de referência foi refeita por nós com o método do artigo de origem. Os ramos em
         que ela é sensível a detalhes do método têm \emph{bootstrap} baixo, e por isso a contagem de
         ramos fortes perdidos foi reportada à parte.
 \end{itemize}
 
 \section*{Arquivos}
+\sloppy
 Código, dados, matrizes NCD, árvores (Newick) e tabelas no repositório \texttt{ncd-codificacao-hev}.
-Para reproduzir tudo, basta rodar \texttt{python rodar\_tudo.py}.
+O comando \texttt{python rodar\_tudo.py} roda os testes e os passos 0, 1, 2 e 4 (gabarito, dengue-4,
+HEV e verificações). A sensibilidade fica em scripts separados, porque leva cerca de 30 minutos
+(\texttt{passo3\_sensibilidade.py} e \texttt{passo3c\_simetrizacao.py}).
+O relatório é regerado por \texttt{relatorio/fig.py}, \texttt{relatorio/tabelas.py} e \texttt{relatorio/montar.py}.
 
 \section*{Referências}\sloppy
 \begin{itemize}[leftmargin=*]

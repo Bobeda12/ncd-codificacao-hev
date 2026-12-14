@@ -1,0 +1,3 @@
+# Só para regerar o relatório (relatorio/fig.py e relatorio/tabelas.py)
+pandas
+matplotlib

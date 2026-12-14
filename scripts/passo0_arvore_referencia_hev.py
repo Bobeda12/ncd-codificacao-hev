@@ -54,9 +54,9 @@ def carregar():
 def colunas_hvr(seq_m73218: str):
     """Colunas do alinhamento entre as posições 2119 e 2329 do genoma de M73218.
 
-    O alinhamento do ICTV preenche as pontas com N; esses N não são bases.
+    O alinhamento do ICTV preenche as pontas com N (e poderia ter -); não são bases.
     """
-    inicio = len(seq_m73218) - len(seq_m73218.lstrip("N"))
+    inicio = len(seq_m73218) - len(seq_m73218.lstrip("N-"))
     pos = 0
     ini = fim = None
     for col in range(inicio, len(seq_m73218)):
@@ -130,11 +130,11 @@ def main():
         clados[g] = f"{'sim' if ok else 'NÃO'} ({len(membros)} genomas" + (
             f", bootstrap {sup / N_BOOT:.0%})" if sup is not None else ")")
 
-    with open(os.path.join(SAIDA, "arvore_ictv_nj_jc.nwk"), "w") as f:
+    with open(os.path.join(SAIDA, "arvore_ictv_nj_jc.nwk"), "w", encoding="utf-8") as f:
         f.write(L.escrever_newick(ref, com_comp=True) + "\n")
-    with open(os.path.join(SAIDA, "suporte.json"), "w") as f:
+    with open(os.path.join(SAIDA, "suporte.json"), "w", encoding="utf-8") as f:
         json.dump(suporte, f, indent=1)
-    with open(os.path.join(SAIDA, "distancias_jc.json"), "w") as f:
+    with open(os.path.join(SAIDA, "distancias_jc.json"), "w", encoding="utf-8") as f:
         json.dump({"nomes": rotulos, "D": D.round(6).tolist()}, f)
 
     s = np.array(list(suporte.values()))

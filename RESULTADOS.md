@@ -1,8 +1,8 @@
 # Resultados (HEV, 48 genomas)
 
 O RF conta quantos ramos da árvore da NCD diferem da árvore de referência. 0 = topologia igual;
-com 48 genomas o máximo é 90, e uma árvore sorteada dá em média 89,6.
-Tabelas completas: `saidas/hev/resultados.csv` e o relatório em `relatorio/`.
+com 48 genomas o máximo é 90, e uma árvore sorteada dá em média 89,5 (200 sorteios).
+Tudo aqui sai dos arquivos em `saidas/`. O relatório completo está em `relatorio/`.
 
 ## Conferência no dengue-4 (sequência original, NJ, máximo 28)
 
@@ -19,7 +19,7 @@ Tabelas completas: `saidas/hev/resultados.csv` e o relatório em `relatorio/`.
 | PP, texto | 30 (6) | 12 (2) | 32 (8) | 54 (17) |
 | neutro, texto | 36 (10) | 20 (3) | 10 (0) | 56 (18) |
 | PP, bits | 68 (25) | 68 (25) | 68 (25) | 68 (25) |
-| neutro, bits | 70 (26) | 68 (25) | 68 (25) | 68 (25) |
+| neutro, bits | 68 (25) | 66 (25) | 68 (25) | 68 (25) |
 
 ## RF no HEV, UPGMA e complete linkage
 
@@ -36,42 +36,66 @@ Tabelas completas: `saidas/hev/resultados.csv` e o relatório em `relatorio/`.
 | PP, texto | 36 | 18 | 44 | 58 |
 | neutro, texto | 46 | 24 | 22 | 68 |
 | PP, bits | 66 | 66 | 68 | 66 |
-| neutro, bits | 70 | 66 | 68 | 66 |
+| neutro, bits | 68 | 66 | 68 | 66 |
 
-## Teste de deslocamento (forma em bits)
+## Teste de deslocamento
 
-NCD entre o genoma 1a (M73218) e ele mesmo sem a primeira base:
+NCD entre o genoma 1a (M73218) e ele mesmo sem a primeira base / sem as duas primeiras:
 
 | | bzip2 | zstd | brotli | PPMd |
 |---|---|---|---|---|
-| PP, texto | 0,36 | 0,01 | 0,10 | 0,87 |
-| PP, bits | 0,96 | 1,01 | 1,00 | 0,97 |
-
-Sem as duas primeiras bases, a forma em bits volta a 0,39 / 0,02 / 0,01 / 0,02.
+| original | 0,475 / 0,474 | 0,085 / 0,085 | 0,09 / 0,09 | 0,013 / 0,013 |
+| PP, texto | 0,361 / 0,36 | 0,01 / 0,01 | 0,103 / 0,103 | 0,871 / 0,87 |
+| neutro, texto | 0,508 / 0,508 | 0,008 / 0,01 | 0,037 / 0,039 | 0,881 / 0,88 |
+| PP, bits | 0,961 / 0,383 | 1,0 / 0,009 | 1,005 / 0,01 | 0,97 / 0,022 |
+| neutro, bits | 0,954 / 0,376 | 1,002 / 0,009 | 0,999 / 0,006 | 0,97 / 0,022 |
 
 ## Sensibilidade (HEV, NJ; cada linha muda um item da configuração do BSB)
 
+Entre parênteses, a NCD média de cada genoma contra ele mesmo (ideal: 0).
+
 | variação | original | PP, texto | neutro, texto |
 |---|---|---|---|
-| bzip2, configuração do BSB | 30 | 30 | 36 |
+| **bzip2**, configuração do BSB | 30 (0,47) | 30 (0,36) | 36 (0,51) |
+| bzip2, separador `#` | 30 (0,47) | — | — |
+| bzip2, separador quebra de linha | 30 (0,47) | — | — |
+| bzip2, sem separador | 24 (0,47) | 30 (0,36) | 34 (0,5) |
+| bzip2, sem a cauda poli-A | 24 (0,48) | 24 (0,36) | 28 (0,51) |
+| bzip2, nível 1 | 30 (0,47) | 30 (0,36) | 36 (0,51) |
 | bzip2, simetrização pela média | 28 | 28 | 28 |
-| zstd, configuração do BSB | 24 | 12 | 20 |
-| zstd, sem separador | 40 | 16 | 20 |
+| **zstd**, configuração do BSB | 24 (0,06) | 12 (0,01) | 20 (0,01) |
+| zstd, separador `#` | 24 (0,06) | — | — |
+| zstd, separador quebra de linha | 24 (0,06) | — | — |
+| zstd, sem separador | 40 (0,0) | 16 (0,0) | 20 (0,0) |
+| zstd, sem a cauda poli-A | 24 (0,06) | 12 (0,01) | 20 (0,01) |
+| zstd, nível 19 | 24 (0,06) | 14 (0,01) | 20 (0,01) |
 | zstd, simetrização pela média | 26 | 12 | 14 |
-| zstd, nível 19 | 24 | 14 | 20 |
-| brotli, configuração do BSB (qualidade 11) | 34 | 32 | 10 |
-| brotli, sem separador | 44 | 42 | 36 |
+| **brotli**, configuração do BSB | 34 (0,06) | 32 (0,08) | 10 (0,03) |
+| brotli, separador `#` | 34 (0,06) | — | — |
+| brotli, separador quebra de linha | 34 (0,06) | — | — |
+| brotli, sem separador | 44 (0,0) | 42 (0,0) | 36 (0,0) |
+| brotli, sem a cauda poli-A | 40 (0,06) | 28 (0,07) | 10 (0,02) |
+| brotli, qualidade 10 | 22 (0,06) | 44 (0,11) | 30 (0,07) |
+| brotli, qualidade 9 | 12 (0,01) | 90 (0,76) | 90 (0,76) |
 | brotli, simetrização pela média | 36 | 34 | 12 |
-| brotli, qualidade 10 | 22 | 44 | 30 |
-| brotli, qualidade 9 | 12 | 90 | 90 |
-| PPMd, configuração do BSB (ordem 16) | 26 | 54 | 56 |
-| PPMd, simetrização pela média | 26 | 48 | 46 |
-| PPMd, ordem 8 | 26 | 88 | 88 |
-| PPMd, ordem 32 | 26 | 54 | 56 |
+| **ppmd**, configuração do BSB | 26 (0,01) | 54 (0,87) | 56 (0,88) |
+| ppmd, separador `#` | 26 (0,01) | — | — |
+| ppmd, separador quebra de linha | 26 (0,01) | — | — |
+| ppmd, sem separador | 26 (0,01) | 54 (0,87) | 46 (0,88) |
+| ppmd, sem a cauda poli-A | 26 (0,01) | 52 (0,87) | 62 (0,88) |
+| ppmd, ordem 8 | 26 (0,15) | 88 (0,98) | 88 (0,98) |
+| ppmd, ordem 32 | 26 (0,01) | 54 (0,87) | 56 (0,88) |
+| ppmd, ordem 64 | 26 (0,01) | 54 (0,87) | 56 (0,88) |
+| ppmd, simetrização pela média | 26 | 48 | 46 |
 
-Trocar o caractere separador (`$`, `#` ou quebra de linha) não mudou nenhum RF na sequência original.
-O bzip2 nível 1 deu os mesmos valores do nível 9.
+Trocar o caractere separador não mudou nenhum RF. No PPMd, ordens acima de 16 produzem exatamente o mesmo
+arquivo comprimido que a ordem 16 (pyppmd 1.3.3).
+
+## NCD acima de 1 e assimetria
+
+O brotli com PP em texto produz NCD de até 1,1651 e diferença de até 0,4301
+entre NCD(x,y) e NCD(y,x). Detalhes em `saidas/verificacoes.json` (item 11).
 
 ## Referência sem compressão
 
-Distância de *k*-mers do tipo Mash com NJ, na sequência original: RF entre 18 e 28 (k de 8 a 16).
+Distância de *k*-mers do tipo Mash com NJ, na sequência original: 26 (k=8), 18 (k=10), 18 (k=12), 26 (k=14), 28 (k=16).

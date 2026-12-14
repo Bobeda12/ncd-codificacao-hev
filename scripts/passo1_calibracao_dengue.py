@@ -29,20 +29,18 @@ def main():
         comps = ["bzip2", "zstd", "brotli", "ppmd"] + (["lzma", "gzip"] if cod == "original" else [])
         for comp in comps:
             rot, S, auto = E.matriz("dengue", seqs, cod, comp, os.path.join(SAIDA, "matrizes"))
-            dref = L.patristicas(ref, rot)
             for met in E.METODOS:
-                _, r = E.avaliar(rot, S, ref, met, dist_ref=dref)
+                _, r = E.avaliar(rot, S, ref, met)
                 linhas.append({"codificacao": cod, "compressor": comp, "metodo": met,
                                "NCD_xx": round(auto, 4), **r,
                                "RF_snacc": SNACC.get(comp, "") if (met == "nj" and cod == "original") else ""})
     E.salvar_csv(os.path.join(SAIDA, "resultados.csv"), linhas,
-                 ["codificacao", "compressor", "metodo", "RF", "nRF", "quartetos", "spearman",
+                 ["codificacao", "compressor", "metodo", "RF", "nRF", "quartetos",
                   "nRF_jack_media", "NCD_xx", "RF_snacc"])
     print("\nNJ, sequência original (RF máximo = 28; snacc corrigido: 10 a 18)")
     for l in linhas:
         if l["codificacao"] == "original" and l["metodo"] == "nj":
-            print(f"  {l['compressor']:7s} RF {l['RF']:2d}   snacc {l['RF_snacc'] or '-'}   "
-                  f"spearman {l['spearman']:.3f}")
+            print(f"  {l['compressor']:7s} RF {l['RF']:2d}   snacc {l['RF_snacc'] or '-'}")
 
 
 if __name__ == "__main__":

@@ -24,5 +24,5 @@ for a in sorted(glob.glob(os.path.join(RAIZ, "saidas", "hev", "matrizes", "ncd-*
     np.fill_diagonal(S, 0)
     out[f"{comp}|{cod}"] = L.rf(ref, L.construir(rot, S, "nj"))[0]
     print(f"{cod:13s} {comp:7s} RF {out[f'{comp}|{cod}']}")
-with open(os.path.join(RAIZ, "saidas", "hev", "sensibilidade_simetrizacao_nj.json"), "w") as f:
+with open(os.path.join(RAIZ, "saidas", "hev", "sensibilidade_simetrizacao_nj.json"), "w", encoding="utf-8") as f:
     json.dump(out, f, indent=1)

@@ -40,8 +40,9 @@ def test_ambiguas_pp():
 def test_empacotado():
     # A=0000 G=0001 -> 0x01 ; C=1110 T=1111 -> 0xEF
     assert COD.codificar("AGCT", "pp_bits") == bytes([0x01, 0xEF])
-    # ímpar: último nibble baixo é 0
-    assert COD.codificar("T", "pp_bits") == bytes([0xF0])
+    # ímpar: o último meio byte recebe o código de ambígua (0110 no PP, 0000 no neutro)
+    assert COD.codificar("T", "pp_bits") == bytes([0xF6])
+    assert COD.codificar("T", "neutro_bits") == bytes([0x80])
     # N vira 0110 no PP e 0000 no neutro
     assert COD.codificar("NA", "pp_bits") == bytes([0x60])
     assert COD.codificar("AN", "neutro_bits") == bytes([0x10])
@@ -130,3 +131,20 @@ def test_bits_empacotados_perdem_a_fase_quando_falta_uma_base():
         return NCD.ncd(f(x), f(y), f(x + NCD.SEP + y))
     assert d("pp_bits", 1) > 0.9 and d("pp_bits", 2) < 0.2
     assert d("pp_texto", 1) < 0.2
+
+
+def test_separador_das_formas_em_bits_nao_e_uma_base():
+    # '$' = 0x24 = "CG" no código neutro; nas formas em bits usamos 0xAA
+    assert COD.codificar("CG", "neutro_bits") == b"$"
+    assert NCD.separador("neutro_bits") == NCD.separador("pp_bits") == b"\xaa"
+    assert NCD.separador("original") == NCD.separador("pp_texto") == b"$"
+    pares = {COD.codificar(a + b, c) for a in "ACGTN" for b in "ACGTN" for c in ("pp_bits", "neutro_bits")}
+    assert b"\xaa" not in pares
+
+
+def test_quartetos_recusa_arvore_nao_binaria():
+    import pytest
+    estrela = L.No(None, None, [L.No(t, 1.0, []) for t in "abcde"])
+    binaria = arvore_aleatoria(list("abcde"), random.Random(9))
+    with pytest.raises(AssertionError):
+        E.distancia_quartetos(estrela, binaria, list("abcde"))
