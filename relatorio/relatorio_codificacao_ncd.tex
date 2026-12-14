@@ -1,0 +1,662 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% (sem babel-portuges no ambiente: nomes em português definidos à mão)
+\renewcommand{\abstractname}{Resumo}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\appendixname}{Apêndice}
+\renewcommand{\refname}{Referências}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs,multirow,longtable,array}
+\usepackage{graphicx,float}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+
+\title{Codificação binária das bases antes da compressão:\\
+efeito sobre árvores filogenéticas obtidas por NCD}
+\author{Breno Bobeda\\\small PIBIT --- NCD e filogenia (IME / PUC-Rio)}
+\date{7 de dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Este relatório testa se recodificar as bases do DNA antes da compressão muda a qualidade das
+árvores obtidas pela distância de compressão normalizada (NCD). Cada base foi substituída por um
+código de 4 bits em que as purinas (A, G) e as pirimidinas (C, T) têm códigos próximos entre si.
+Para separar o efeito dessa informação do efeito de simplesmente aumentar o arquivo, usamos
+também um código de controle sem essa estrutura. Cada código foi gravado de duas formas:
+como texto (um caractere por bit) e como binário (bits reais). Os testes usaram 48 genomas de
+referência do vírus da hepatite E (HEV), 4 compressores e 3 métodos de construção de árvore,
+o que dá 60 árvores comparadas com uma árvore de referência. O relatório descreve o método, as
+verificações feitas no código e os resultados.
+\end{abstract}
+
+\section{Dados}
+
+\paragraph{HEV (conjunto principal).}
+São os 48 genomas completos de referência de subtipos do HEV (espécie \emph{Paslahepevirus balayani},
+antes \emph{Orthohepevirus A}) propostos por Smith et al.\ (2020), oito genótipos ao todo.
+O tamanho dos genomas vai de 7.083 a 7.318 nucleotídeos, com média de 7.224.
+Os genomas vieram do GenBank pelos números de acesso da tabela do artigo.
+Dezesseis genomas têm letras ambíguas (fora de A, C, G, T); o pior caso tem 28 em 7.242 posições (0,4\%).
+
+\paragraph{Dengue-4 (só para verificação).}
+São 17 sequências do gene do envelope (1.485 nucleotídeos), com a árvore de referência MCC (bayesiana)
+do pacote \texttt{treespace}. É o mesmo conjunto usado pelo programa snacc (Sweeten, 2019).
+Uma reanálise anterior das matrizes do snacc, com os rótulos corrigidos, deu RF entre 10 e 18
+na construção por NJ. Esses valores servem de faixa esperada para conferir o nosso código.
+
+\paragraph{Alfabeto.}
+O HEV é um vírus de RNA, mas o GenBank guarda os genomas no alfabeto do DNA (o cDNA), com T no
+lugar de U. Para a compressão isso é só o nome da letra e não altera nenhum resultado.
+
+\section{Árvore de referência do HEV}
+
+O ICTV publica o alinhamento dos genomas de referência na página do grupo de estudo do
+\emph{Hepeviridae} (ver Referências),
+mas não publica a árvore desses 48 genomas como arquivo. Na figura do artigo, as árvores estão
+divididas em painéis e com as pontas colapsadas.
+Por isso a árvore de referência foi refeita sobre esse alinhamento, com o método descrito na
+legenda da figura de Smith et al.\ (2020):
+\begin{itemize}
+  \item distância de Jukes--Cantor e construção por \emph{neighbor-joining} (NJ);
+  \item retirada da região hipervariável (posições 2119--2329 do genoma de M73218; 295 colunas);
+  \item lacunas, N e letras ambíguas tratadas por deleção par a par (cada par usa as colunas em
+        que os dois genomas têm A, C, G ou T; entre 6.592 e 6.813 colunas por par);
+  \item 1.000 réplicas de \emph{bootstrap} para medir o apoio de cada ramo.
+\end{itemize}
+
+\noindent Conferências da árvore obtida:
+\begin{itemize}
+  \item cada um dos genótipos 1, 2, 3, 4, 6, 7 e 8 forma um grupo próprio (clado) com
+        \emph{bootstrap} de 100\% (o genótipo 5 tem um genoma só);
+  \item dos 45 ramos internos, 35 têm \emph{bootstrap} de pelo menos 70\% e 4 têm menos de 50\%;
+  \item tratar as lacunas por deleção completa, em vez de par a par, muda 6 ramos, e todos eles
+        têm \emph{bootstrap} abaixo de 60\%. Manter ou retirar a região hipervariável não muda
+        nenhum ramo.
+\end{itemize}
+Por esse motivo, além do RF sobre todos os ramos, contamos também quantos dos 35 ramos bem
+apoiados cada árvore deixou de recuperar.
+
+\section{Como o experimento foi feito}
+
+\subsection{Distância de compressão normalizada (NCD)}
+Para duas sequências $x$ e $y$, com $C(\cdot)$ o tamanho do arquivo comprimido,
+\[
+  \mathrm{NCD}(x,y)=\frac{C(x\,\$\,y)-\min\{C(x),C(y)\}}{\max\{C(x),C(y)\}},
+\]
+em que $x\,\$\,y$ é a concatenação das duas sequências separadas pelo caractere \texttt{\$}.
+A matriz foi calculada nos dois sentidos ($x\$y$ e $y\$x$) e simetrizada por
+$d_{ij}=\min(d_{ij},d_{ji})$, com diagonal zero.
+Os compressores e parâmetros são os mesmos do artigo submetido ao BSB 2026 (sem o IRR-C):
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Compressor & Parâmetros \\
+\midrule
+bzip2  & nível 9 (blocos de 900 kB) \\
+zstd   & nível 22 \\
+brotli & qualidade 11 \\
+PPMd   & ordem 16, 64 MB de memória \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Na verificação com o dengue-4 também usamos lzma e gzip (nível 9), para comparar diretamente com o snacc.
+
+\subsection{Codificações da sequência}
+Antes de comprimir, cada sequência passou por uma de cinco transformações.
+
+\paragraph{Código purina--pirimidina (PP).}
+Cada base vira 4 bits:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+A & G & C & T \\
+\midrule
+\texttt{0000} & \texttt{0001} & \texttt{1110} & \texttt{1111} \\
+\bottomrule
+\end{tabular}
+\end{center}
+As purinas começam com \texttt{000} e as pirimidinas com \texttt{111}. Assim, uma transição
+(A$\leftrightarrow$G ou C$\leftrightarrow$T) muda 1 bit; as transversões G$\leftrightarrow$T e
+C$\leftrightarrow$A mudam 3 bits; e A$\leftrightarrow$T e G$\leftrightarrow$C mudam 4 bits.
+O objetivo é que a diferença em bits acompanhe a frequência de cada tipo de mutação: transições
+são as mais frequentes e, entre as transversões, G$\leftrightarrow$T e C$\leftrightarrow$A são as mais comuns.
+
+\paragraph{Código neutro (controle).}
+Também tem 4 bits por base, mas sem estrutura química:
+A = \texttt{0001}, C = \texttt{0010}, G = \texttt{0100}, T = \texttt{1000}.
+Qualquer troca de base muda exatamente 2 bits.
+O arquivo cresce o mesmo tanto que no código PP, mas transições e transversões ficam iguais.
+Se uma melhora aparecer com o código PP e não com o neutro, ela vem da informação química;
+se aparecer nos dois, vem da mudança de formato.
+
+\paragraph{Duas formas de gravar.}
+\begin{itemize}
+  \item \textbf{Texto}: cada bit vira um caractere ASCII \texttt{0} ou \texttt{1}, ou seja, 4 bytes por base
+        (o arquivo fica 4 vezes maior que o original).
+  \item \textbf{Binário}: os bits são gravados como bits reais, 2 bases por byte (o arquivo fica com
+        metade do tamanho original). Quando o número de bases é ímpar, o último meio byte é \texttt{0000}.
+\end{itemize}
+
+\paragraph{Letras ambíguas.}
+Na sequência original, elas ficaram como publicadas.
+No código PP em texto, os símbolos que indicam duas bases de mesma classe guardam a parte comum:
+R (A ou G) = \texttt{000X}, Y (C ou T) = \texttt{111X}, K (G ou T) = \texttt{XXX1}, M (A ou C) = \texttt{XXX0};
+as demais viram \texttt{XXXX}.
+No código neutro em texto, toda letra ambígua vira \texttt{XXXX}.
+Na forma binária não existe o símbolo X, e qualquer letra ambígua vira um código que nenhuma base
+usa (\texttt{0110} no PP, \texttt{0000} no neutro).
+
+\medskip
+\noindent As cinco codificações são, portanto: \emph{Original}, \emph{PP texto}, \emph{Neutro texto},
+\emph{PP binário} e \emph{Neutro binário}.
+
+\subsection{Construção das árvores}
+Cada uma das $5\times4=20$ matrizes gerou três árvores, pelos mesmos métodos do artigo do BSB:
+NJ (Biopython), UPGMA e \emph{complete linkage} (SciPy). No total são 60 árvores.
+Todas foram comparadas com a referência como árvores não enraizadas.
+
+\subsection{Medidas de comparação}
+\begin{itemize}
+  \item \textbf{RF} (Robinson--Foulds): número de ramos presentes em uma árvore e ausentes na
+        outra. Vale 0 quando as topologias são iguais. Com 48 genomas, o máximo é 90; em 200
+        árvores sorteadas, a média foi 89,6 (mínimo 86).
+  \item \textbf{Ramos fortes perdidos}: quantos dos 35 ramos da referência com \emph{bootstrap}
+        $\ge70\%$ não aparecem na árvore.
+  \item \textbf{Quartetos}: fração dos $\binom{48}{4}=194.580$ grupos de 4 genomas que aparecem
+        arranjados de forma diferente nas duas árvores (0 = todos iguais).
+  \item \textbf{Spearman}: correlação de postos entre a NCD e a distância de Jukes--Cantor do
+        alinhamento, sobre os 1.128 pares. Não depende do método de árvore.
+  \item \textbf{NCD$(x,x)$}: NCD média de cada genoma contra ele mesmo. O ideal é 0; valores
+        altos indicam que o compressor não aproveita a repetição da sequência.
+  \item \textbf{\emph{Jackknife}}: retira um genoma por vez (48 réplicas), refaz a árvore a partir da
+        mesma matriz e compara com a referência podada. Serve para medir a estabilidade do RF e
+        para comparar duas codificações réplica a réplica.
+\end{itemize}
+
+\section{Verificações do código}
+
+\begin{longtable}{p{0.47\textwidth}p{0.45\textwidth}}
+\toprule
+Verificação & Resultado \\
+\midrule
+\endhead
+Tamanho das 48 sequências lidas contra a tabela de download & iguais nas 48 \\
+Correspondência entre o alinhamento do ICTV e os nossos genomas (trechos de 30 bases do
+alinhamento achados no genoma do mesmo acesso) & 99,1\% a 99,6\% em cada genoma \\
+NCD recalculada do zero, sem usar o código do pipeline, em 180 pares sorteados (3 por matriz) &
+diferença máxima de $5\times10^{-7}$ (arredondamento da 6\textsuperscript{a} casa decimal) \\
+Rótulos: o vizinho mais próximo de cada genoma na matriz NCD pertence ao mesmo genótipo &
+100\% (original/PPMd, PP texto/zstd, neutro texto/brotli); 95,7\% (PP binário/zstd) \\
+RF recalculado com outra biblioteca (DendroPy) para as 60 árvores & idêntico nas 60 \\
+NJ do Biopython contra uma implementação própria de NJ, nas 20 matrizes & mesma topologia nas 20 \\
+Testes automáticos: códigos de cada base, número de bits entre bases, letras ambíguas,
+empacotamento binário, tamanhos, NCD paralela igual à direta, quartetos contra implementação
+de referência, NJ recuperando árvore conhecida & 12 de 12 passam \\
+Dengue-4: RF dos compressores na faixa do snacc corrigido (10 a 18) & sim (Tabela~\ref{tab:dengue-cal}) \\
+Troca do caractere separador (\texttt{\$}, \texttt{\#}, quebra de linha) & nenhum RF muda (Tabela~\ref{tab:sens}) \\
+Sensibilidade ao nível do compressor, à presença do separador e à regra de simetrização &
+o RF de zstd, brotli e PPMd muda bastante; o do bzip2 quase não muda (Tabela~\ref{tab:sens}) \\
+Simetria da NCD: NCD$(x,y)$ contra NCD$(y,x)$ & diferença de até 0,43 no brotli (Tabela~\ref{tab:assim}) \\
+\bottomrule
+\end{longtable}
+
+\section{Resultados}
+
+\subsection{Verificação no dengue-4}
+
+\begin{table}[H]
+\centering
+\caption{Dengue-4, sequência original, NJ. RF contra a árvore MCC (máximo 28).
+Na última linha, os valores do snacc com os rótulos corrigidos.}
+\label{tab:dengue-cal}
+\begin{tabular}{lcccccc}
+\toprule
+ & bzip2 & zstd & brotli & PPMd & lzma & gzip \\
+\midrule
+Este pipeline & 14 & 12 & 12 & 14 & 14 & 14 \\
+snacc (rótulos corrigidos) & 14 & --- & --- & --- & 10 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Dengue-4: RF por codificação, compressor e método (máximo 28).}
+\label{tab:dengue}
+\begin{tabular}{llcccc}
+\toprule
+Método & Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+\multirow{5}{*}{NJ} & Original & 14 & 12 & 12 & 14 \\
+ & PP, texto & 16 & 14 & 18 & 16 \\
+ & Neutro, texto & 18 & 14 & 12 & 12 \\
+ & PP, binário & 14 & 16 & 14 & 14 \\
+ & Neutro, binário & 16 & 14 & 14 & 14 \\
+\midrule
+\multirow{5}{*}{UPGMA} & Original & 18 & 18 & 18 & 18 \\
+ & PP, texto & 14 & 14 & 22 & 16 \\
+ & Neutro, texto & 18 & 18 & 18 & 16 \\
+ & PP, binário & 16 & 16 & 18 & 18 \\
+ & Neutro, binário & 16 & 18 & 18 & 18 \\
+\midrule
+\multirow{5}{*}{Complete} & Original & 18 & 18 & 14 & 20 \\
+ & PP, texto & 14 & 16 & 22 & 18 \\
+ & Neutro, texto & 20 & 18 & 18 & 14 \\
+ & PP, binário & 18 & 16 & 18 & 20 \\
+ & Neutro, binário & 16 & 16 & 16 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{HEV: RF contra a árvore de referência}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_rf_hev.pdf}
+\caption{HEV, RF de cada árvore contra a referência (0 = topologia igual; máximo 90).
+Quanto mais escura a célula, maior o RF.}
+\label{fig:rf}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{HEV: RF (máximo 90).}
+\label{tab:rf}
+\begin{tabular}{llcccc}
+\toprule
+Método & Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+\multirow{5}{*}{NJ} & Original & 30 & 24 & 34 & 26 \\
+ & PP, texto & 30 & 12 & 32 & 54 \\
+ & Neutro, texto & 36 & 20 & 10 & 56 \\
+ & PP, binário & 68 & 68 & 68 & 68 \\
+ & Neutro, binário & 70 & 68 & 68 & 68 \\
+\midrule
+\multirow{5}{*}{UPGMA} & Original & 30 & 42 & 48 & 26 \\
+ & PP, texto & 32 & 18 & 44 & 56 \\
+ & Neutro, texto & 40 & 26 & 26 & 64 \\
+ & PP, binário & 68 & 68 & 68 & 68 \\
+ & Neutro, binário & 70 & 68 & 68 & 68 \\
+\midrule
+\multirow{5}{*}{Complete} & Original & 38 & 40 & 36 & 26 \\
+ & PP, texto & 36 & 18 & 44 & 58 \\
+ & Neutro, texto & 46 & 24 & 22 & 68 \\
+ & PP, binário & 66 & 66 & 68 & 66 \\
+ & Neutro, binário & 70 & 66 & 68 & 66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{HEV: ramos bem apoiados da referência (\emph{bootstrap} $\ge70\%$) que a árvore não recuperou, de 35.}
+\label{tab:fortes}
+\begin{tabular}{llcccc}
+\toprule
+Método & Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+\multirow{5}{*}{NJ} & Original & 7 & 5 & 10 & 4 \\
+ & PP, texto & 6 & 2 & 8 & 17 \\
+ & Neutro, texto & 10 & 3 & 0 & 18 \\
+ & PP, binário & 25 & 25 & 25 & 25 \\
+ & Neutro, binário & 26 & 25 & 25 & 25 \\
+\midrule
+\multirow{5}{*}{UPGMA} & Original & 9 & 12 & 15 & 4 \\
+ & PP, texto & 6 & 3 & 13 & 18 \\
+ & Neutro, texto & 12 & 5 & 4 & 22 \\
+ & PP, binário & 25 & 25 & 25 & 25 \\
+ & Neutro, binário & 26 & 25 & 25 & 25 \\
+\midrule
+\multirow{5}{*}{Complete} & Original & 13 & 11 & 9 & 4 \\
+ & PP, texto & 8 & 5 & 13 & 20 \\
+ & Neutro, texto & 14 & 5 & 4 & 24 \\
+ & PP, binário & 25 & 25 & 25 & 25 \\
+ & Neutro, binário & 26 & 25 & 25 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{HEV: quartetos e estabilidade}
+
+\begin{table}[H]
+\centering
+\caption{HEV: fração de quartetos com arranjo diferente da referência.}
+\begin{tabular}{llcccc}
+\toprule
+Método & Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+\multirow{5}{*}{NJ} & Original & 0,113 & 0,027 & 0,102 & 0,016 \\
+ & PP, texto & 0,093 & 0,004 & 0,037 & 0,109 \\
+ & Neutro, texto & 0,096 & 0,074 & 0,007 & 0,301 \\
+ & PP, binário & 0,466 & 0,451 & 0,453 & 0,459 \\
+ & Neutro, binário & 0,475 & 0,451 & 0,454 & 0,459 \\
+\midrule
+\multirow{5}{*}{UPGMA} & Original & 0,053 & 0,100 & 0,131 & 0,075 \\
+ & PP, texto & 0,030 & 0,012 & 0,081 & 0,197 \\
+ & Neutro, texto & 0,142 & 0,085 & 0,077 & 0,228 \\
+ & PP, binário & 0,467 & 0,465 & 0,465 & 0,461 \\
+ & Neutro, binário & 0,473 & 0,465 & 0,465 & 0,462 \\
+\midrule
+\multirow{5}{*}{Complete} & Original & 0,182 & 0,065 & 0,038 & 0,074 \\
+ & PP, texto & 0,104 & 0,073 & 0,115 & 0,241 \\
+ & Neutro, texto & 0,115 & 0,088 & 0,076 & 0,234 \\
+ & PP, binário & 0,454 & 0,480 & 0,531 & 0,443 \\
+ & Neutro, binário & 0,458 & 0,457 & 0,531 & 0,470 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{HEV: RF normalizado (RF/máximo) médio nas 48 réplicas do \emph{jackknife}.
+Para comparar, o RF normalizado da árvore completa é o RF da Tabela~\ref{tab:rf} dividido por 90.}
+\begin{tabular}{llcccc}
+\toprule
+Método & Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+\multirow{5}{*}{NJ} & Original & 0,333 & 0,269 & 0,365 & 0,285 \\
+ & PP, texto & 0,317 & 0,134 & 0,322 & 0,578 \\
+ & Neutro, texto & 0,382 & 0,216 & 0,115 & 0,620 \\
+ & PP, binário & 0,757 & 0,756 & 0,757 & 0,757 \\
+ & Neutro, binário & 0,779 & 0,757 & 0,757 & 0,757 \\
+\midrule
+\multirow{5}{*}{UPGMA} & Original & 0,343 & 0,464 & 0,528 & 0,286 \\
+ & PP, texto & 0,357 & 0,198 & 0,485 & 0,621 \\
+ & Neutro, texto & 0,446 & 0,289 & 0,284 & 0,702 \\
+ & PP, binário & 0,758 & 0,757 & 0,757 & 0,757 \\
+ & Neutro, binário & 0,780 & 0,757 & 0,757 & 0,757 \\
+\midrule
+\multirow{5}{*}{Complete} & Original & 0,423 & 0,442 & 0,403 & 0,286 \\
+ & PP, texto & 0,399 & 0,198 & 0,483 & 0,643 \\
+ & Neutro, texto & 0,508 & 0,268 & 0,244 & 0,750 \\
+ & PP, binário & 0,735 & 0,735 & 0,756 & 0,734 \\
+ & Neutro, binário & 0,778 & 0,735 & 0,756 & 0,734 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{HEV: correlação com a distância do alinhamento e NCD$(x,x)$}
+
+\begin{table}[H]
+\centering
+\caption{HEV: correlação de Spearman entre a NCD e a distância de Jukes--Cantor (1.128 pares), e
+NCD média de cada genoma contra ele mesmo.}
+\label{tab:spear}
+\begin{tabular}{lcccc|cccc}
+\toprule
+ & \multicolumn{4}{c|}{Spearman} & \multicolumn{4}{c}{NCD$(x,x)$} \\
+Codificação & bzip2 & zstd & brotli & PPMd & bzip2 & zstd & brotli & PPMd \\
+\midrule
+Original & 0,58 & 0,60 & 0,65 & 0,80 & 0,474 & 0,061 & 0,065 & 0,012 \\
+PP, texto & 0,68 & 0,84 & 0,58 & 0,60 & 0,357 & 0,009 & 0,077 & 0,871 \\
+Neutro, texto & 0,62 & 0,74 & 0,77 & 0,66 & 0,507 & 0,006 & 0,025 & 0,878 \\
+PP, binário & 0,28 & 0,17 & 0,18 & 0,22 & 0,382 & 0,012 & 0,009 & 0,021 \\
+Neutro, binário & 0,23 & 0,18 & 0,19 & 0,23 & 0,379 & 0,005 & 0,003 & 0,021 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{HEV: comparação réplica a réplica}
+
+Para cada compressor e método, comparamos duas codificações nas 48 réplicas do \emph{jackknife}
+e contamos em quantas réplicas a primeira teve RF menor (melhor), igual ou maior (pior) que a segunda.
+A Tabela~\ref{tab:resumo-pares} resume as duas comparações principais.
+A tabela completa, com todas as codificações contra a original, está no Apêndice~\ref{ap:pares}.
+
+\begin{table}[H]\centering
+\caption{HEV: código PP contra o código neutro, na mesma forma de gravação. Contagem das 48 réplicas do \emph{jackknife} em que o PP teve RF menor / igual / maior que o neutro. Entre parênteses, o RF das árvores completas (PP; neutro).}
+\label{tab:resumo-pares}
+\begin{tabular}{llccc}
+\toprule
+Forma & Compressor & NJ & UPGMA & Complete \\
+\midrule
+\multirow{4}{*}{Texto} & bzip2 & 45 / 3 / 0 (30; 36) & 48 / 0 / 0 (32; 40) & 48 / 0 / 0 (36; 46) \\
+ & zstd & 48 / 0 / 0 (12; 20) & 48 / 0 / 0 (18; 26) & 48 / 0 / 0 (18; 24) \\
+ & brotli & 0 / 0 / 48 (32; 10) & 0 / 0 / 48 (44; 26) & 0 / 0 / 48 (44; 22) \\
+ & PPMd & 42 / 0 / 6 (54; 56) & 46 / 2 / 0 (56; 64) & 47 / 0 / 1 (58; 68) \\
+\midrule
+\multirow{4}{*}{Binário} & bzip2 & 47 / 1 / 0 (68; 70) & 46 / 2 / 0 (68; 70) & 47 / 1 / 0 (66; 70) \\
+ & zstd & 1 / 47 / 0 (68; 68) & 0 / 48 / 0 (68; 68) & 0 / 47 / 1 (66; 66) \\
+ & brotli & 0 / 48 / 0 (68; 68) & 0 / 48 / 0 (68; 68) & 0 / 48 / 0 (68; 68) \\
+ & PPMd & 0 / 48 / 0 (68; 68) & 1 / 47 / 0 (68; 68) & 2 / 45 / 1 (66; 66) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Teste de deslocamento}
+
+Para entender a diferença entre as formas texto e binária, comparamos um genoma (1a, M73218)
+com ele mesmo sem a primeira base, e com ele mesmo sem as duas primeiras bases.
+Na forma binária, retirar uma base desloca em meio byte todos os bytes seguintes. Retirar duas
+bases mantém o alinhamento dos bytes.
+
+\begin{table}[H]\centering
+\caption{NCD entre o genoma 1a (M73218) e ele mesmo sem a primeira base (1) ou sem as duas primeiras (2).}
+\label{tab:desloc}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{2}{c}{bzip2} & \multicolumn{2}{c}{zstd} & \multicolumn{2}{c}{brotli} & \multicolumn{2}{c}{PPMd} \\
+Codificação & 1 & 2 & 1 & 2 & 1 & 2 & 1 & 2 \\
+\midrule
+Original & 0,47 & 0,47 & 0,08 & 0,08 & 0,09 & 0,09 & 0,01 & 0,01 \\
+PP, texto & 0,36 & 0,36 & 0,01 & 0,01 & 0,10 & 0,10 & 0,87 & 0,87 \\
+Neutro, texto & 0,51 & 0,51 & 0,01 & 0,01 & 0,04 & 0,04 & 0,88 & 0,88 \\
+PP, binário & 0,96 & 0,39 & 1,01 & 0,02 & 1,00 & 0,01 & 0,97 & 0,02 \\
+Neutro, binário & 0,95 & 0,37 & 1,00 & 0,01 & 1,00 & 0,00 & 0,97 & 0,02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensibilidade aos parâmetros}
+
+Para saber se os resultados dependem de detalhes de configuração, refizemos as árvores NJ da
+sequência original e das duas codificações em texto variando um item de cada vez: o caractere
+separador, a presença do separador, a regra de simetrização (média em vez de mínimo) e o nível
+de cada compressor. As formas binárias não entraram, porque ficaram perto de 68 em todos os casos.
+
+\begin{table}[H]\centering
+\caption{HEV, NJ: RF com variações de configuração (máximo 90). Padrão do BSB: separador \texttt{\$} e simetrização pelo mínimo; cada linha muda um item. --- indica combinação não calculada.}
+\label{tab:sens}
+\begin{tabular}{llccc}
+\toprule
+Compressor & Variação & Original & PP, texto & Neutro, texto \\
+\midrule
+\multirow{5}{*}{bzip2} & Padrão do BSB (nível 9) & 30 & 30 & 36 \\
+ & Separador \texttt{\#} & 30 & --- & --- \\
+ & Separador quebra de linha & 30 & --- & --- \\
+ & Simetrização pela média & 28 & 28 & 28 \\
+ & Nível 1 (blocos de 100 kB) & 30 & 30 & 36 \\
+\midrule
+\multirow{6}{*}{zstd} & Padrão do BSB (nível 22) & 24 & 12 & 20 \\
+ & Separador \texttt{\#} & 24 & --- & --- \\
+ & Separador quebra de linha & 24 & --- & --- \\
+ & Sem separador & 40 & 16 & 20 \\
+ & Simetrização pela média & 26 & 12 & 14 \\
+ & Nível 19 & 24 & 14 & 20 \\
+\midrule
+\multirow{7}{*}{brotli} & Padrão do BSB (qualidade 11) & 34 & 32 & 10 \\
+ & Separador \texttt{\#} & 34 & --- & --- \\
+ & Separador quebra de linha & 34 & --- & --- \\
+ & Sem separador & 44 & 42 & 36 \\
+ & Simetrização pela média & 36 & 34 & 12 \\
+ & Qualidade 10 & 22 & 44 & 30 \\
+ & Qualidade 9 & 12 & 90 & 90 \\
+\midrule
+\multirow{6}{*}{PPMd} & Padrão do BSB (ordem 16) & 26 & 54 & 56 \\
+ & Separador \texttt{\#} & 26 & --- & --- \\
+ & Separador quebra de linha & 26 & --- & --- \\
+ & Simetrização pela média & 26 & 48 & 46 \\
+ & Ordem 8 & 26 & 88 & 88 \\
+ & Ordem 32 & 26 & 54 & 56 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Fatos medidos:
+\begin{itemize}
+  \item Trocar o caractere separador não mudou nenhum RF.
+  \item O bzip2 deu o mesmo RF em todas as variações, exceto a simetrização pela média (de 30--36 para 28).
+  \item No brotli, só a qualidade do compressor já leva o RF da sequência original de 12 (qualidade 9)
+        a 34 (qualidade 11). Para o código neutro em texto, o RF vai de 10 (configuração do BSB) a 90
+        (qualidade 9). Na qualidade 9, as duas codificações em texto têm NCD$(x,x)\approx0{,}99$: o compressor
+        não reconhece a segunda cópia da sequência.
+  \item No zstd, retirar o separador leva o RF da sequência original de 24 para 40. Com a simetrização
+        pela média, o código neutro em texto vai de 20 para 14, muito perto do código PP em texto (12).
+  \item No PPMd, a sequência original fica em 26 em todas as variações. Nas codificações em texto,
+        o RF fica entre 46 e 56, e chega a 88 com ordem 8.
+\end{itemize}
+
+\begin{table}[H]\centering
+\caption{HEV: diferença entre NCD$(x,y)$ e NCD$(y,x)$ (ordem da concatenação), média e máximo nos 1.128 pares. Em teoria as duas deveriam ser quase iguais.}
+\label{tab:assim}
+\begin{tabular}{lcccc}
+\toprule
+Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+Original & 0,001 / 0,008 & 0,017 / 0,122 & 0,013 / 0,292 & 0,003 / 0,016 \\
+PP, texto & 0,002 / 0,025 & 0,008 / 0,043 & 0,062 / 0,430 & 0,002 / 0,007 \\
+Neutro, texto & 0,003 / 0,015 & 0,021 / 0,085 & 0,012 / 0,049 & 0,002 / 0,009 \\
+PP, binário & 0,001 / 0,008 & 0,003 / 0,024 & 0,006 / 0,135 & 0,003 / 0,010 \\
+Neutro, binário & 0,001 / 0,008 & 0,003 / 0,029 & 0,006 / 0,135 & 0,003 / 0,010 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Referência sem compressão}
+
+Para ter uma noção da escala dos valores, calculamos uma distância de \emph{k}-mers do tipo Mash
+(índice de Jaccard entre os conjuntos de palavras de tamanho $k$) sobre as sequências originais,
+seguida de NJ. O RF ficou entre 18 e 28: 26 ($k=8$), 18 ($k=10$), 18 ($k=12$), 26 ($k=14$) e 28 ($k=16$).
+
+\section{Limitações}
+\begin{itemize}
+  \item Um único conjunto de dados (HEV). O dengue-4 é pequeno (17 sequências de um só gene) e
+        foi usado apenas como verificação.
+  \item As 48 réplicas do \emph{jackknife} não são independentes entre si. As contagens da comparação
+        réplica a réplica medem a estabilidade da diferença, mas não são um teste de significância.
+  \item A árvore de referência foi refeita por nós com o método do artigo de origem. Os ramos em
+        que ela é sensível a detalhes do método têm \emph{bootstrap} baixo, e por isso a contagem de
+        ramos fortes perdidos foi reportada à parte.
+\end{itemize}
+
+\section*{Arquivos}
+Código, dados, matrizes NCD, árvores (Newick) e tabelas no repositório \texttt{ncd-codificacao-hev}.
+Para reproduzir tudo, basta rodar \texttt{python rodar\_tudo.py}.
+
+\section*{Referências}\sloppy
+\begin{itemize}[leftmargin=*]
+  \item Smith, D.\,B.\ et al.\ (2020). Update: proposed reference sequences for subtypes of hepatitis E
+        virus (species \emph{Orthohepevirus A}). \emph{J.\ Gen.\ Virol.}\ 101(7):692--698.
+  \item ICTV, \emph{Hepeviridae} Study Group. HEV\_reference\_seqs\_May\_2020.fst.
+        \url{https://ictv.global/node/3089} (acesso em 7 dez 2026).
+  \item Sweeten, A.\ (2019). \emph{Accurate alignment-free inference of microbial phylogenies}.
+        Dissertação de mestrado, Simon Fraser University.
+  \item Lanciotti, R.\,S.\ et al.\ (1997). Molecular evolution and phylogeny of dengue-4 viruses.
+        \emph{J.\ Gen.\ Virol.}\ 78:2279--2286.
+\end{itemize}
+
+\appendix
+\section{Comparação réplica a réplica, todas as combinações}
+\label{ap:pares}
+{\small
+\begin{longtable}{lllccccc}
+\toprule
+Comparação & Compr. & Método & RF 1\textsuperscript{a} & RF 2\textsuperscript{a} & melhor & igual & pior \\
+\midrule
+\endhead
+\multirow{12}{*}{\shortstack{PP, texto\\vs.\\Original}} & bzip2 & NJ & 30 & 30 & 25 & 16 & 7 \\
+ & bzip2 & UPGMA & 32 & 30 & 8 & 14 & 26 \\
+ & bzip2 & Complete & 36 & 38 & 38 & 7 & 3 \\
+ & zstd & NJ & 12 & 24 & 48 & 0 & 0 \\
+ & zstd & UPGMA & 18 & 42 & 48 & 0 & 0 \\
+ & zstd & Complete & 18 & 40 & 48 & 0 & 0 \\
+ & brotli & NJ & 32 & 34 & 33 & 8 & 7 \\
+ & brotli & UPGMA & 44 & 48 & 46 & 2 & 0 \\
+ & brotli & Complete & 44 & 36 & 0 & 0 & 48 \\
+ & PPMd & NJ & 54 & 26 & 0 & 0 & 48 \\
+ & PPMd & UPGMA & 56 & 26 & 0 & 0 & 48 \\
+ & PPMd & Complete & 58 & 26 & 0 & 0 & 48 \\
+\midrule
+\multirow{12}{*}{\shortstack{PP, binário\\vs.\\Original}} & bzip2 & NJ & 68 & 30 & 0 & 0 & 48 \\
+ & bzip2 & UPGMA & 68 & 30 & 0 & 0 & 48 \\
+ & bzip2 & Complete & 66 & 38 & 0 & 0 & 48 \\
+ & zstd & NJ & 68 & 24 & 0 & 0 & 48 \\
+ & zstd & UPGMA & 68 & 42 & 0 & 0 & 48 \\
+ & zstd & Complete & 66 & 40 & 0 & 0 & 48 \\
+ & brotli & NJ & 68 & 34 & 0 & 0 & 48 \\
+ & brotli & UPGMA & 68 & 48 & 0 & 0 & 48 \\
+ & brotli & Complete & 68 & 36 & 0 & 0 & 48 \\
+ & PPMd & NJ & 68 & 26 & 0 & 0 & 48 \\
+ & PPMd & UPGMA & 68 & 26 & 0 & 0 & 48 \\
+ & PPMd & Complete & 66 & 26 & 0 & 0 & 48 \\
+\midrule
+\multirow{12}{*}{\shortstack{Neutro, texto\\vs.\\Original}} & bzip2 & NJ & 36 & 30 & 2 & 1 & 45 \\
+ & bzip2 & UPGMA & 40 & 30 & 0 & 0 & 48 \\
+ & bzip2 & Complete & 46 & 38 & 0 & 0 & 48 \\
+ & zstd & NJ & 20 & 24 & 47 & 1 & 0 \\
+ & zstd & UPGMA & 26 & 42 & 48 & 0 & 0 \\
+ & zstd & Complete & 24 & 40 & 48 & 0 & 0 \\
+ & brotli & NJ & 10 & 34 & 48 & 0 & 0 \\
+ & brotli & UPGMA & 26 & 48 & 48 & 0 & 0 \\
+ & brotli & Complete & 22 & 36 & 48 & 0 & 0 \\
+ & PPMd & NJ & 56 & 26 & 0 & 0 & 48 \\
+ & PPMd & UPGMA & 64 & 26 & 0 & 0 & 48 \\
+ & PPMd & Complete & 68 & 26 & 0 & 0 & 48 \\
+\midrule
+\multirow{12}{*}{\shortstack{Neutro, binário\\vs.\\Original}} & bzip2 & NJ & 70 & 30 & 0 & 0 & 48 \\
+ & bzip2 & UPGMA & 70 & 30 & 0 & 0 & 48 \\
+ & bzip2 & Complete & 70 & 38 & 0 & 0 & 48 \\
+ & zstd & NJ & 68 & 24 & 0 & 0 & 48 \\
+ & zstd & UPGMA & 68 & 42 & 0 & 0 & 48 \\
+ & zstd & Complete & 66 & 40 & 0 & 0 & 48 \\
+ & brotli & NJ & 68 & 34 & 0 & 0 & 48 \\
+ & brotli & UPGMA & 68 & 48 & 0 & 0 & 48 \\
+ & brotli & Complete & 68 & 36 & 0 & 0 & 48 \\
+ & PPMd & NJ & 68 & 26 & 0 & 0 & 48 \\
+ & PPMd & UPGMA & 68 & 26 & 0 & 0 & 48 \\
+ & PPMd & Complete & 66 & 26 & 0 & 0 & 48 \\
+\midrule
+\multirow{12}{*}{\shortstack{PP, texto\\vs.\\Neutro, texto}} & bzip2 & NJ & 30 & 36 & 45 & 3 & 0 \\
+ & bzip2 & UPGMA & 32 & 40 & 48 & 0 & 0 \\
+ & bzip2 & Complete & 36 & 46 & 48 & 0 & 0 \\
+ & zstd & NJ & 12 & 20 & 48 & 0 & 0 \\
+ & zstd & UPGMA & 18 & 26 & 48 & 0 & 0 \\
+ & zstd & Complete & 18 & 24 & 48 & 0 & 0 \\
+ & brotli & NJ & 32 & 10 & 0 & 0 & 48 \\
+ & brotli & UPGMA & 44 & 26 & 0 & 0 & 48 \\
+ & brotli & Complete & 44 & 22 & 0 & 0 & 48 \\
+ & PPMd & NJ & 54 & 56 & 42 & 0 & 6 \\
+ & PPMd & UPGMA & 56 & 64 & 46 & 2 & 0 \\
+ & PPMd & Complete & 58 & 68 & 47 & 0 & 1 \\
+\midrule
+\multirow{12}{*}{\shortstack{PP, binário\\vs.\\Neutro, binário}} & bzip2 & NJ & 68 & 70 & 47 & 1 & 0 \\
+ & bzip2 & UPGMA & 68 & 70 & 46 & 2 & 0 \\
+ & bzip2 & Complete & 66 & 70 & 47 & 1 & 0 \\
+ & zstd & NJ & 68 & 68 & 1 & 47 & 0 \\
+ & zstd & UPGMA & 68 & 68 & 0 & 48 & 0 \\
+ & zstd & Complete & 66 & 66 & 0 & 47 & 1 \\
+ & brotli & NJ & 68 & 68 & 0 & 48 & 0 \\
+ & brotli & UPGMA & 68 & 68 & 0 & 48 & 0 \\
+ & brotli & Complete & 68 & 68 & 0 & 48 & 0 \\
+ & PPMd & NJ & 68 & 68 & 0 & 48 & 0 \\
+ & PPMd & UPGMA & 68 & 68 & 1 & 47 & 0 \\
+ & PPMd & Complete & 66 & 66 & 2 & 45 & 1 \\
+\bottomrule
+\end{longtable}
+}
+\end{document}

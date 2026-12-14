@@ -1,0 +1,37 @@
+\begin{table}[H]\centering
+\caption{HEV, NJ: RF com variações de configuração (máximo 90). Padrão do BSB: separador \texttt{\$} e simetrização pelo mínimo; cada linha muda um item. --- indica combinação não calculada.}
+\label{tab:sens}
+\begin{tabular}{llccc}
+\toprule
+Compressor & Variação & Original & PP, texto & Neutro, texto \\
+\midrule
+\multirow{5}{*}{bzip2} & Padrão do BSB (nível 9) & 30 & 30 & 36 \\
+ & Separador \texttt{\#} & 30 & --- & --- \\
+ & Separador quebra de linha & 30 & --- & --- \\
+ & Simetrização pela média & 28 & 28 & 28 \\
+ & Nível 1 (blocos de 100 kB) & 30 & 30 & 36 \\
+\midrule
+\multirow{6}{*}{zstd} & Padrão do BSB (nível 22) & 24 & 12 & 20 \\
+ & Separador \texttt{\#} & 24 & --- & --- \\
+ & Separador quebra de linha & 24 & --- & --- \\
+ & Sem separador & 40 & 16 & 20 \\
+ & Simetrização pela média & 26 & 12 & 14 \\
+ & Nível 19 & 24 & 14 & 20 \\
+\midrule
+\multirow{7}{*}{brotli} & Padrão do BSB (qualidade 11) & 34 & 32 & 10 \\
+ & Separador \texttt{\#} & 34 & --- & --- \\
+ & Separador quebra de linha & 34 & --- & --- \\
+ & Sem separador & 44 & 42 & 36 \\
+ & Simetrização pela média & 36 & 34 & 12 \\
+ & Qualidade 10 & 22 & 44 & 30 \\
+ & Qualidade 9 & 12 & 90 & 90 \\
+\midrule
+\multirow{6}{*}{PPMd} & Padrão do BSB (ordem 16) & 26 & 54 & 56 \\
+ & Separador \texttt{\#} & 26 & --- & --- \\
+ & Separador quebra de linha & 26 & --- & --- \\
+ & Simetrização pela média & 26 & 48 & 46 \\
+ & Ordem 8 & 26 & 88 & 88 \\
+ & Ordem 32 & 26 & 54 & 56 \\
+\bottomrule
+\end{tabular}
+\end{table}

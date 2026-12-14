@@ -1,0 +1,15 @@
+\begin{table}[H]\centering
+\caption{HEV: diferença entre NCD$(x,y)$ e NCD$(y,x)$ (ordem da concatenação), média e máximo nos 1.128 pares. Em teoria as duas deveriam ser quase iguais.}
+\label{tab:assim}
+\begin{tabular}{lcccc}
+\toprule
+Codificação & bzip2 & zstd & brotli & PPMd \\
+\midrule
+Original & 0,001 / 0,008 & 0,017 / 0,122 & 0,013 / 0,292 & 0,003 / 0,016 \\
+PP, texto & 0,002 / 0,025 & 0,008 / 0,043 & 0,062 / 0,430 & 0,002 / 0,007 \\
+Neutro, texto & 0,003 / 0,015 & 0,021 / 0,085 & 0,012 / 0,049 & 0,002 / 0,009 \\
+PP, binário & 0,001 / 0,008 & 0,003 / 0,024 & 0,006 / 0,135 & 0,003 / 0,010 \\
+Neutro, binário & 0,001 / 0,008 & 0,003 / 0,029 & 0,006 / 0,135 & 0,003 / 0,010 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# LaTeX
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.fls
+relatorio/*.fdb_latexmk
+relatorio/*.out
+relatorio/*.synctex.gz
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini

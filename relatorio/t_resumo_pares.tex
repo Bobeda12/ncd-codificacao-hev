@@ -1,0 +1,19 @@
+\begin{table}[H]\centering
+\caption{HEV: código PP contra o código neutro, na mesma forma de gravação. Contagem das 48 réplicas do \emph{jackknife} em que o PP teve RF menor / igual / maior que o neutro. Entre parênteses, o RF das árvores completas (PP; neutro).}
+\label{tab:resumo-pares}
+\begin{tabular}{llccc}
+\toprule
+Forma & Compressor & NJ & UPGMA & Complete \\
+\midrule
+\multirow{4}{*}{Texto} & bzip2 & 45 / 3 / 0 (30; 36) & 48 / 0 / 0 (32; 40) & 48 / 0 / 0 (36; 46) \\
+ & zstd & 48 / 0 / 0 (12; 20) & 48 / 0 / 0 (18; 26) & 48 / 0 / 0 (18; 24) \\
+ & brotli & 0 / 0 / 48 (32; 10) & 0 / 0 / 48 (44; 26) & 0 / 0 / 48 (44; 22) \\
+ & PPMd & 42 / 0 / 6 (54; 56) & 46 / 2 / 0 (56; 64) & 47 / 0 / 1 (58; 68) \\
+\midrule
+\multirow{4}{*}{Binário} & bzip2 & 47 / 1 / 0 (68; 70) & 46 / 2 / 0 (68; 70) & 47 / 1 / 0 (66; 70) \\
+ & zstd & 1 / 47 / 0 (68; 68) & 0 / 48 / 0 (68; 68) & 0 / 47 / 1 (66; 66) \\
+ & brotli & 0 / 48 / 0 (68; 68) & 0 / 48 / 0 (68; 68) & 0 / 48 / 0 (68; 68) \\
+ & PPMd & 0 / 48 / 0 (68; 68) & 1 / 47 / 0 (68; 68) & 2 / 45 / 1 (66; 66) \\
+\bottomrule
+\end{tabular}
+\end{table}

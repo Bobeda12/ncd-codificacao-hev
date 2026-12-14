@@ -1,0 +1,7 @@
+numpy
+scipy
+biopython
+zstandard
+brotli
+pyppmd
+pytest

@@ -1,0 +1,22 @@
+{
+ "brotli|neutro_bits": 68,
+ "brotli|neutro_texto": 12,
+ "brotli|original": 36,
+ "brotli|pp_bits": 68,
+ "brotli|pp_texto": 34,
+ "bzip2|neutro_bits": 70,
+ "bzip2|neutro_texto": 28,
+ "bzip2|original": 28,
+ "bzip2|pp_bits": 68,
+ "bzip2|pp_texto": 28,
+ "ppmd|neutro_bits": 68,
+ "ppmd|neutro_texto": 46,
+ "ppmd|original": 26,
+ "ppmd|pp_bits": 68,
+ "ppmd|pp_texto": 48,
+ "zstd|neutro_bits": 68,
+ "zstd|neutro_texto": 14,
+ "zstd|original": 26,
+ "zstd|pp_bits": 68,
+ "zstd|pp_texto": 12
+}
